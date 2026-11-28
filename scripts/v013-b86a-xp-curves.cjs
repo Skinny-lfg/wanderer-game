@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const R=require('./v013-b82-natural-readiness.cjs'),D=require('./v013-b12d-clean-natural-rebaseline.cjs'),A=require('./v013-b12c1-advanced-agent-audit.cjs'),N=require('./v013-natural-progression.cjs'),B=require('./v013-b86-build-development.cjs'),P=require('./v013-build-planner.cjs');
 const ROOT=path.resolve(__dirname,'..'),OUT='reports/b86a',BASE='020f186f12aca14150506beecdc498e0e9f7082a';
-const T='combat/talent-graph-runtime.js',X='online/v012-persistence-runtime.js',I='index.html',sources=Object.fromEntries([T,X,I].map(f=>[f,fs.readFileSync(path.join(ROOT,f),'utf8')]));
+const T='combat/talent-graph-runtime.js',X='online/v012-persistence-runtime.js',I='index.html',sources=Object.fromEntries([T,X].map(f=>[f,fs.readFileSync(path.join(ROOT,f),'utf8')]));
 const ARMS={A:{base:100,linear:0,cubic:0,scale:6,power:0},B:{base:65,linear:2,cubic:.006,scale:6,power:.9},C:{base:60,linear:2,cubic:.006,scale:4,power:.85}};
 const IDS=['smart-blood-sword','smart-fury-daggers','smart-fury-bow','smart-radiance-pure','pure-aegis','smart-decay-cycle-daggers','smart-decay-outbreak','smart-decay-overflow-wand','smart-arcane-arcane-pure','smart-arcane-fire-pure','smart-arcane-lightning-pure','smart-aegis-radiance','smart-decay-arcane-aegis','hybrid-fury-radiance'];
 const SEEDS=Array.from({length:12},(_,i)=>138610091+197*i),CONFIG={...R.CONFIG};
@@ -28,12 +28,9 @@ const attributeBudget=xp=>Math.max(0,earnedLevels(xp)-MAX_POINTS);`;
  t=replace(t,'Math.min(MAX_POINTS,Math.floor(v.xp/POINT_XP))','Math.min(MAX_POINTS,earnedLevels(v.xp))');
  t=replace(t,'MAX_POINTS,POINT_XP,ATTRIBUTES,create','MAX_POINTS,POINT_XP,ATTRIBUTES,pointCost,xpForPoints,levelInfo,create');
  const x=replace(sources[X],'amount=Math.round(base*groupReward*(ports.phase6Run?.effects.wisdom?1.25:1))',`amount=Math.round(base*groupReward*Math.pow(1+(Math.max(1,ports.phase1Controller.state.expedition)-1)/${c.scale},${c.power})*(ports.phase6Run?.effects.wisdom?1.25:1))`);
- let i=replace(sources[I],'earned=Math.floor(progress.xp/system.POINT_XP),current=progress.xp%system.POINT_XP;','info=system.levelInfo(progress),earned=info.earned,current=info.current;');
- // The XP bar and character level use the same test-only runtime thresholds.
- const start=i.indexOf('  return \'<span class="automaticXp">'),end=i.indexOf('\n',start);assert(start>=0&&end>start);
- const line=i.slice(start,end);assert(line.includes('system.POINT_XP'));i=i.slice(0,start)+line.replaceAll('system.POINT_XP','info.required')+i.slice(end);
- i=replace(i,'level:Math.floor(p.xp/system.POINT_XP)+1','level:system.levelInfo(p).level');
- return {[T]:t,[X]:x,[I]:i};
+ // The harness injects its own HTML entrypoint. Leave it unchanged; UI
+ // rendering is disabled in this study. Validate UI separately at integration.
+ return {[T]:t,[X]:x};
 }
 // Synthetic exposure only: B8.6 survivor-conditioned mean XP increments
 // through E9, then constant unscaled XP exposure per cleared E thereafter.
@@ -49,13 +46,14 @@ function projection(arm,lateExposure=200){
 function manifest(){
  const m=R.manifest();assert(IDS.every(id=>R.IDS.includes(id)));assert.equal(new Set(IDS).size,14);assert.equal(new Set(SEEDS).size,12);
  for(const old of ['./v013-b83-natural-pilot.cjs','./v013-b85-early-recovery.cjs','./v013-b85b-selective-opening.cjs','./v013-b86-build-development.cjs'])assert(SEEDS.every(seed=>!require(old).SEEDS.includes(seed)));
- return {base:BASE,commit:process.env.GITHUB_SHA||null,native:m.native,policy:m.policy,plannerCompatibility:'only hypothetical XP for 100-point route witness; baseline fallback unchanged',config:CONFIG,profiles:IDS,seeds:SEEDS,arms:ARMS,expected:IDS.length*SEEDS.length*Object.keys(ARMS).length,sourceHashes:Object.fromEntries(Object.keys(ARMS).map(arm=>{const p=overrides(arm);return [arm,Object.fromEntries([T,X,I].map(f=>[f,sha(p[f]||sources[f])]))];})),projections:Object.fromEntries(Object.keys(ARMS).map(arm=>[arm,Object.fromEntries([100,200,300].map(n=>[n,projection(arm,n)]))]))};
+ return {base:BASE,commit:process.env.GITHUB_SHA||null,native:m.native,policy:m.policy,plannerCompatibility:'only hypothetical XP for 100-point route witness; baseline fallback unchanged',config:CONFIG,profiles:IDS,seeds:SEEDS,arms:ARMS,expected:IDS.length*SEEDS.length*Object.keys(ARMS).length,sourceHashes:Object.fromEntries(Object.keys(ARMS).map(arm=>{const p=overrides(arm);return [arm,Object.fromEntries([T,X].map(f=>[f,sha(p[f]||sources[f])]))];})),projections:Object.fromEntries(Object.keys(ARMS).map(arm=>[arm,Object.fromEntries([100,200,300].map(n=>[n,projection(arm,n)]))]))};
 }
 function account(id,arm,index,config=CONFIG){
  const seed=SEEDS[index],p=R.profile(id),patch=overrides(arm),issues=[];let loaded=false;
  try{
   const a=N.simulateAccount(seed,id,{...N.DEFAULTS,...config},{researchProfiles:{[id]:p},decisionModel:'adaptive',equipEarnedRunes:true,moduleOverrides:patch,recordModules:entries=>{
-   for(const f of [T,X,I]){const e=entries.find(x=>x.file===f);assert(e,'missing '+f);assert.equal(e.sha256,sha(patch[f]||sources[f]));if(f!==I)assert.equal(e.overridden,Object.hasOwn(patch,f));}
+   for(const f of [T,X]){const e=entries.find(x=>x.file===f);assert(e,'missing '+f);assert.equal(e.sha256,sha(patch[f]||sources[f]),arm+' '+f+' source hash');assert.equal(e.overridden,Object.hasOwn(patch,f));}
+   assert(entries.some(e=>e.file===I&&e.overridden),'instrumented native HTML entry missing');assert(!Object.hasOwn(patch,I),'HTML overrides are not supported by this harness');
    assert.deepEqual(entries.filter(x=>x.overridden&&x.file!==I).map(x=>x.file).sort(),Object.keys(patch).filter(f=>f!==I).sort());loaded=true;
   },onCamp:({a})=>{
    const v=a.state().automaticTalents,t=a.talents,n=earned(arm,v.xp);
@@ -87,8 +85,8 @@ function aggregate(){
  for(const [i,id] of IDS.entries())for(const [j,arm] of Object.keys(ARMS).entries())try{const x=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(OUT,'shard-'+i+'-'+j+'.json.gz'))));assert.deepEqual(x.manifest,m);assert.equal(x.id,id);assert.equal(x.arm,arm);assert.equal(x.accounts.length,SEEDS.length);x.accounts.forEach((a,k)=>{assert.equal(a.seed,SEEDS[k]);assert.equal(a.id,id);assert.equal(a.arm,arm);assert.equal(a.index,k);});all.push(...x.accounts);}catch(e){(e.code==='ENOENT'?missing:invalid).push({i,j,error:e.message});}
  const integrity={accounts:all.length,expected:m.expected,missing,invalid,errors:sum(all,a=>a.attempts.filter(t=>t.error||t.status==='error').length),issues:sum(all,a=>a.issues.length),timeouts:sum(all,a=>ts(a).flatMap(t=>t.rooms||[]).filter(r=>r.timedOut).length)};
  const clean=integrity.accounts===m.expected&&!missing.length&&!invalid.length&&!integrity.errors&&!integrity.issues&&!integrity.timeouts;
- const reports=Object.fromEntries(Object.keys(ARMS).map(arm=>{const rows=all.filter(a=>a.arm===arm);return [arm,{...summary(rows),bySeed:Object.fromEntries(SEEDS.map(seed=>[seed,summary(rows.filter(a=>a.seed===seed))])),profiles:IDS.map(id=>{const a=rows.filter(x=>x.id===id);return {id,...summary(a),development:B.summarize(a,R.profile(id))};})}];}));
- const result={manifest:m,integrity,clean,reports,notes:['12 fresh shared seed blocks, 14 selected profiles, 504 accounts. Screening only; not final acceptance.','XP per combat minute includes all XP earned in attempts including event XP; excludes Camp, UI and travel; not total playtime or anti-farming proof.','Point cost and reward scaling are joint packages, not isolated causal factors. Paths diverge with native RNG.','Long-term projections use observed E1–E9 mean entry XP increments and 100/200/300 hypothetical raw XP per later cleared E. No E11+ combat simulated, no anchor or seventh-realm reward assumed.','UI patch is test-only; save migration/production integration remains pending.']};
+ const reports=Object.fromEntries(Object.keys(ARMS).map(arm=>{const rows=all.filter(a=>a.arm===arm);return [arm,{...summary(rows),bySeed:Object.fromEntries(SEEDS.map(seed=>[seed,summary(rows.filter(a=>a.seed===seed))])),profiles:IDS.map(id=>{const a=rows.filter(x=>x.id===id);return {id,...summary(a),development:(()=>{const r=B.summarize(a,R.profile(id));delete r.decisions;return r;})()};})}];}));
+ const result={manifest:m,integrity,clean,reports,notes:['12 fresh shared seed blocks, 14 selected profiles, 504 accounts. Screening only; not final acceptance.','XP per combat minute includes all XP earned in attempts including event XP; excludes Camp, UI and travel; not total playtime or anti-farming proof.','Point cost and reward scaling are joint packages, not isolated causal factors. Paths diverge with native RNG.','Long-term projections use observed E1–E9 mean entry XP increments and 100/200/300 hypothetical raw XP per later cleared E. No E11+ combat simulated, no anchor or seventh-realm reward assumed.','UI rendering is disabled; no HTML patch was supplied. UI level labels, save migration and production integration remain pending. Route-choice counters from B8.6 were not collected in this experiment.']};
  fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(path.join(OUT,'summary.json'),JSON.stringify(result,null,2));
  for(const [arm,r] of Object.entries(reports)){const {bySeed,profiles,...s}=r;console.log('B86A_RESULT='+JSON.stringify({arm,...s}));for(const p of profiles)console.log('B86A_PROFILE='+JSON.stringify({arm,id:p.id,clearedE10:p.clearedE10,levels:p.levels.filter(l=>[2,5,10].includes(l.level)),goals:p.development.goals}));}
  console.log('B86A_OVERVIEW='+JSON.stringify({integrity,clean,projections:m.projections}));if(!clean)process.exitCode=1;
