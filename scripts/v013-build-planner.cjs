@@ -167,7 +167,7 @@ function allocateRoute(T,progress,target,plan,active){
 }
 function canOwnMilestone(T,progress,plan,active,id){
  if(!bases(T.NODES).has(id))return Infinity;
- const hypothetical={...progress,xp:T.POINT_XP*T.MAX_POINTS,nodes:[],prepared:null};
+ const hypothetical={...progress,xp:typeof T.xpForPoints==='function'?T.xpForPoints(T.MAX_POINTS):T.POINT_XP*T.MAX_POINTS,nodes:[],prepared:null};
  const result=allocateRoute(T,hypothetical,id,plan,active);
  return result.feasible?result.progress.nodes.length:Infinity;
 }
