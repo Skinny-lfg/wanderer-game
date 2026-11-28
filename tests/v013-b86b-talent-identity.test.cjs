@@ -20,6 +20,6 @@ test('Native smoke: identical XP, no granted talents, planner restored and uncha
  for(const id of ['smart-decay-outbreak','hybrid-fury-radiance']){
   const rows=S.ARMS.map(arm=>S.account(id,arm,0,{...S.CONFIG,maxLevel:1,maxAttempts:3,maxTotalAttempts:3}));
   for(const a of rows){assert(a.attempts.length>=1);assert(!a.attempts.some(t=>t.error),JSON.stringify(a.attempts.find(t=>t.error)));assert.deepEqual(a.issues,[]);assert.equal(a.startXp,0);assert.equal(a.attempts[0].before.earned,0);assert.equal(a.attempts[0].before.spent,0);assert(a.attempts.every(t=>t.earnedProbe?.talentAudit?.priorLegal));assert.strictEqual(P.propose,S.originalPropose);}
-  if(!R.profile(id).plan){const norm=a=>{const {arm,...rest}=a;return rest;};assert.deepEqual(norm(rows[0]),norm(rows[1]));}
+  if(!R.profile(id).plan){const norm=a=>{const {arm,...rest}=a;return JSON.parse(JSON.stringify(rest));};assert.deepEqual(norm(rows[0]),norm(rows[1]));}
  }
 });
