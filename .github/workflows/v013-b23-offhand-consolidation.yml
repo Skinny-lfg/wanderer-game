@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   deterministic:
-    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[b23a-recovery]') && !contains(github.event.head_commit.message, '[b23b-stalemate]') && !contains(github.event.head_commit.message, '[b23c-final]') && !contains(github.event.head_commit.message, '[b31-audit]') && !contains(github.event.head_commit.message, '[b31a-budget]') && !contains(github.event.head_commit.message, '[b31b-compensation]') && !contains(github.event.head_commit.message, '[b31c-validation]') && !contains(github.event.head_commit.message, '[b31d-staff]') && !contains(github.event.head_commit.message, '[b31e-combined]') && !contains(github.event.head_commit.message, '[b31f-final]') && !contains(github.event.head_commit.message, '[b31g-native]') && !contains(github.event.head_commit.message, '[b32a-context]') && !contains(github.event.head_commit.message, '[b32b-adaptive]') && !contains(github.event.head_commit.message, '[b32c-decisions]') && !contains(github.event.head_commit.message, '[b32c1-stability]') && !contains(github.event.head_commit.message, '[b32d-armor]') && !contains(github.event.head_commit.message, '[b32d1-dominance]') && !contains(github.event.head_commit.message, '[b32d2-transition]') && !contains(github.event.head_commit.message, '[b32d3-acquisition]') && !contains(github.event.head_commit.message, '[b32d4-affixes]') && !contains(github.event.head_commit.message, '[b32d5-ev]') && !contains(github.event.head_commit.message, '[b32d6-utility]') && !contains(github.event.head_commit.message, '[b32d6-timeout-replay]') && !contains(github.event.head_commit.message, '[b32d7-combat-aware]') && !contains(github.event.head_commit.message, '[b32d8-identity]') && !contains(github.event.head_commit.message, '[b32d9-power]') && !contains(github.event.head_commit.message, '[b32d9a-identity]') && !contains(github.event.head_commit.message, '[b3-final]') && !contains(github.event.head_commit.message, '[b4-ability]') && !contains(github.event.head_commit.message, '[b41-identity]') && !contains(github.event.head_commit.message, '[b42-rework]') && !contains(github.event.head_commit.message, '[b43-corrections]') && !contains(github.event.head_commit.message, '[b5-synergy]') && !contains(github.event.head_commit.message, '[b5-timeout-replay]') && !contains(github.event.head_commit.message, '[b6-power]') && !contains(github.event.head_commit.message, '[b61-redistribution]') && !contains(github.event.head_commit.message, '[b7-identity]') && !contains(github.event.head_commit.message, '[b71-rot]') && !contains(github.event.head_commit.message, '[b71b-outbreak]') && !contains(github.event.head_commit.message, '[b82-readiness]') && !contains(github.event.head_commit.message, '[b83-natural]') && !contains(github.event.head_commit.message, '[b85-recovery]') && !contains(github.event.head_commit.message, '[b85b-selective]') && !contains(github.event.head_commit.message, '[b85c-native]') && !contains(github.event.head_commit.message, '[b86-development]') && !contains(github.event.head_commit.message, '[b86a-xp]'))
+    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[b23a-recovery]') && !contains(github.event.head_commit.message, '[b23b-stalemate]') && !contains(github.event.head_commit.message, '[b23c-final]') && !contains(github.event.head_commit.message, '[b31-audit]') && !contains(github.event.head_commit.message, '[b31a-budget]') && !contains(github.event.head_commit.message, '[b31b-compensation]') && !contains(github.event.head_commit.message, '[b31c-validation]') && !contains(github.event.head_commit.message, '[b31d-staff]') && !contains(github.event.head_commit.message, '[b31e-combined]') && !contains(github.event.head_commit.message, '[b31f-final]') && !contains(github.event.head_commit.message, '[b31g-native]') && !contains(github.event.head_commit.message, '[b32a-context]') && !contains(github.event.head_commit.message, '[b32b-adaptive]') && !contains(github.event.head_commit.message, '[b32c-decisions]') && !contains(github.event.head_commit.message, '[b32c1-stability]') && !contains(github.event.head_commit.message, '[b32d-armor]') && !contains(github.event.head_commit.message, '[b32d1-dominance]') && !contains(github.event.head_commit.message, '[b32d2-transition]') && !contains(github.event.head_commit.message, '[b32d3-acquisition]') && !contains(github.event.head_commit.message, '[b32d4-affixes]') && !contains(github.event.head_commit.message, '[b32d5-ev]') && !contains(github.event.head_commit.message, '[b32d6-utility]') && !contains(github.event.head_commit.message, '[b32d6-timeout-replay]') && !contains(github.event.head_commit.message, '[b32d7-combat-aware]') && !contains(github.event.head_commit.message, '[b32d8-identity]') && !contains(github.event.head_commit.message, '[b32d9-power]') && !contains(github.event.head_commit.message, '[b32d9a-identity]') && !contains(github.event.head_commit.message, '[b3-final]') && !contains(github.event.head_commit.message, '[b4-ability]') && !contains(github.event.head_commit.message, '[b41-identity]') && !contains(github.event.head_commit.message, '[b42-rework]') && !contains(github.event.head_commit.message, '[b43-corrections]') && !contains(github.event.head_commit.message, '[b5-synergy]') && !contains(github.event.head_commit.message, '[b5-timeout-replay]') && !contains(github.event.head_commit.message, '[b6-power]') && !contains(github.event.head_commit.message, '[b61-redistribution]') && !contains(github.event.head_commit.message, '[b7-identity]') && !contains(github.event.head_commit.message, '[b71-rot]') && !contains(github.event.head_commit.message, '[b71b-outbreak]') && !contains(github.event.head_commit.message, '[b82-readiness]') && !contains(github.event.head_commit.message, '[b83-natural]') && !contains(github.event.head_commit.message, '[b85-recovery]') && !contains(github.event.head_commit.message, '[b85b-selective]') && !contains(github.event.head_commit.message, '[b85c-native]') && !contains(github.event.head_commit.message, '[b86-development]') && !contains(github.event.head_commit.message, '[b86a-xp]') && !contains(github.event.head_commit.message, '[b86b-identity]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -25,7 +25,7 @@ jobs:
         if: always()
         run: npm test
   browser-parity:
-    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[b23a-recovery]') && !contains(github.event.head_commit.message, '[b23b-stalemate]') && !contains(github.event.head_commit.message, '[b23c-final]') && !contains(github.event.head_commit.message, '[b31-audit]') && !contains(github.event.head_commit.message, '[b31a-budget]') && !contains(github.event.head_commit.message, '[b31b-compensation]') && !contains(github.event.head_commit.message, '[b31c-validation]') && !contains(github.event.head_commit.message, '[b31d-staff]') && !contains(github.event.head_commit.message, '[b31e-combined]') && !contains(github.event.head_commit.message, '[b31f-final]') && !contains(github.event.head_commit.message, '[b31g-native]') && !contains(github.event.head_commit.message, '[b32a-context]') && !contains(github.event.head_commit.message, '[b32b-adaptive]') && !contains(github.event.head_commit.message, '[b32c-decisions]') && !contains(github.event.head_commit.message, '[b32c1-stability]') && !contains(github.event.head_commit.message, '[b32d-armor]') && !contains(github.event.head_commit.message, '[b32d1-dominance]') && !contains(github.event.head_commit.message, '[b32d2-transition]') && !contains(github.event.head_commit.message, '[b32d3-acquisition]') && !contains(github.event.head_commit.message, '[b32d4-affixes]') && !contains(github.event.head_commit.message, '[b32d5-ev]') && !contains(github.event.head_commit.message, '[b32d6-utility]') && !contains(github.event.head_commit.message, '[b32d6-timeout-replay]') && !contains(github.event.head_commit.message, '[b32d7-combat-aware]') && !contains(github.event.head_commit.message, '[b32d8-identity]') && !contains(github.event.head_commit.message, '[b32d9-power]') && !contains(github.event.head_commit.message, '[b32d9a-identity]') && !contains(github.event.head_commit.message, '[b3-final]') && !contains(github.event.head_commit.message, '[b4-ability]') && !contains(github.event.head_commit.message, '[b41-identity]') && !contains(github.event.head_commit.message, '[b42-rework]') && !contains(github.event.head_commit.message, '[b43-corrections]') && !contains(github.event.head_commit.message, '[b5-synergy]') && !contains(github.event.head_commit.message, '[b5-timeout-replay]') && !contains(github.event.head_commit.message, '[b6-power]') && !contains(github.event.head_commit.message, '[b61-redistribution]') && !contains(github.event.head_commit.message, '[b7-identity]') && !contains(github.event.head_commit.message, '[b71-rot]') && !contains(github.event.head_commit.message, '[b71b-outbreak]') && !contains(github.event.head_commit.message, '[b82-readiness]') && !contains(github.event.head_commit.message, '[b83-natural]') && !contains(github.event.head_commit.message, '[b85-recovery]') && !contains(github.event.head_commit.message, '[b85b-selective]') && !contains(github.event.head_commit.message, '[b85c-native]') && !contains(github.event.head_commit.message, '[b86-development]') && !contains(github.event.head_commit.message, '[b86a-xp]'))
+    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[b23a-recovery]') && !contains(github.event.head_commit.message, '[b23b-stalemate]') && !contains(github.event.head_commit.message, '[b23c-final]') && !contains(github.event.head_commit.message, '[b31-audit]') && !contains(github.event.head_commit.message, '[b31a-budget]') && !contains(github.event.head_commit.message, '[b31b-compensation]') && !contains(github.event.head_commit.message, '[b31c-validation]') && !contains(github.event.head_commit.message, '[b31d-staff]') && !contains(github.event.head_commit.message, '[b31e-combined]') && !contains(github.event.head_commit.message, '[b31f-final]') && !contains(github.event.head_commit.message, '[b31g-native]') && !contains(github.event.head_commit.message, '[b32a-context]') && !contains(github.event.head_commit.message, '[b32b-adaptive]') && !contains(github.event.head_commit.message, '[b32c-decisions]') && !contains(github.event.head_commit.message, '[b32c1-stability]') && !contains(github.event.head_commit.message, '[b32d-armor]') && !contains(github.event.head_commit.message, '[b32d1-dominance]') && !contains(github.event.head_commit.message, '[b32d2-transition]') && !contains(github.event.head_commit.message, '[b32d3-acquisition]') && !contains(github.event.head_commit.message, '[b32d4-affixes]') && !contains(github.event.head_commit.message, '[b32d5-ev]') && !contains(github.event.head_commit.message, '[b32d6-utility]') && !contains(github.event.head_commit.message, '[b32d6-timeout-replay]') && !contains(github.event.head_commit.message, '[b32d7-combat-aware]') && !contains(github.event.head_commit.message, '[b32d8-identity]') && !contains(github.event.head_commit.message, '[b32d9-power]') && !contains(github.event.head_commit.message, '[b32d9a-identity]') && !contains(github.event.head_commit.message, '[b3-final]') && !contains(github.event.head_commit.message, '[b4-ability]') && !contains(github.event.head_commit.message, '[b41-identity]') && !contains(github.event.head_commit.message, '[b42-rework]') && !contains(github.event.head_commit.message, '[b43-corrections]') && !contains(github.event.head_commit.message, '[b5-synergy]') && !contains(github.event.head_commit.message, '[b5-timeout-replay]') && !contains(github.event.head_commit.message, '[b6-power]') && !contains(github.event.head_commit.message, '[b61-redistribution]') && !contains(github.event.head_commit.message, '[b7-identity]') && !contains(github.event.head_commit.message, '[b71-rot]') && !contains(github.event.head_commit.message, '[b71b-outbreak]') && !contains(github.event.head_commit.message, '[b82-readiness]') && !contains(github.event.head_commit.message, '[b83-natural]') && !contains(github.event.head_commit.message, '[b85-recovery]') && !contains(github.event.head_commit.message, '[b85b-selective]') && !contains(github.event.head_commit.message, '[b85c-native]') && !contains(github.event.head_commit.message, '[b86-development]') && !contains(github.event.head_commit.message, '[b86a-xp]') && !contains(github.event.head_commit.message, '[b86b-identity]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -3411,4 +3411,74 @@ jobs:
         with:
           name: b86a-summary
           path: reports/b86a/summary.json
+          if-no-files-found: warn
+
+  b86b-gate:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[b86b-identity]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Freeze native gameplay and C XP
+        run: |
+          git diff --exit-code 9f6c01d33757d5e378aa3a2e519879dce5259232 HEAD -- combat online economy index.html docs/combat docs/online docs/economy docs/index.html
+          git diff --exit-code 9f6c01d33757d5e378aa3a2e519879dce5259232 HEAD -- scripts ':!scripts/v013-b86b-talent-identity.cjs'
+      - run: node --test tests/v013-b86b-talent-identity.test.cjs tests/v013-b86a-xp-curves.test.cjs
+      - run: node scripts/v013-b86b-talent-identity.cjs plan
+  b86b-study:
+    needs: b86b-gate
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        profile: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]
+        arm: [0,1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b86b-talent-identity.cjs shard ${{ matrix.profile }} ${{ matrix.arm }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b86b-shard-${{ matrix.profile }}-${{ matrix.arm }}
+          path: reports/b86b/shard-*.json.gz
+          if-no-files-found: warn
+  b86b-summary:
+    needs: [b86b-gate,b86b-study]
+    if: always() && needs.b86b-gate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: b86b-shard-*
+          path: reports/b86b
+          merge-multiple: true
+      - run: node scripts/v013-b86b-talent-identity.cjs aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b86b-summary
+          path: reports/b86b/summary.json
           if-no-files-found: warn
