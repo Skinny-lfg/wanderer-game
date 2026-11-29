@@ -163,7 +163,9 @@ function sessionCheck(s,p,e){
 function validate(input,binding){
  const s=json(input);requireValue(s.format===FORMAT&&s.schemaVersion===VERSION&&s.saveGeneration===GENERATION,'unsupported schema or save generation');
  bindingName(s.binding);if(binding!==undefined)requireValue(s.binding===binding,'foreign account/validation slot');
- requireValue(integer(s.revision,0,Number.MAX_SAFE_INTEGER)&&integer(s.idCounter,0,Number.MAX_SAFE_INTEGER),'revision/ID counter');profileCheck(s.profile);
+ requireValue(integer(s.revision,0,Number.MAX_SAFE_INTEGER)&&integer(s.idCounter,0,Number.MAX_SAFE_INTEGER),'revision/ID counter');
+ if(plain(s.profile)&&s.profile.automaticTalents!==undefined&&root.WandererAutomaticTalents?.upgradeLegacyXp)s.profile.automaticTalents=root.WandererAutomaticTalents.upgradeLegacyXp(s.profile.automaticTalents);
+ profileCheck(s.profile);
  requireValue(s.identity===null||(plain(s.identity)&&typeof s.identity.uid==='string'&&s.identity.uid.length>0&&typeof s.identity.projectId==='string'&&s.identity.projectId.length>0&&typeof s.identity.nickname==='string'&&/^[A-Za-z0-9_]{3,20}$/.test(s.identity.nickname)),'identity');
  const e=s.expedition;requireValue(plain(e)&&integer(e.completed,0,Number.MAX_SAFE_INTEGER-1)&&(e.unlocked===e.completed+1||(e.completed===5&&e.unlocked===5))&&integer(e.attempts,0,Number.MAX_SAFE_INTEGER),'Expedition progress');
  requireValue(['new','active','victory','defeat','abandoned','interrupted','extracted','cancelled'].includes(e.lastOutcome)&&e.completed<=e.attempts,'outcome/attempt count');

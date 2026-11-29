@@ -277,7 +277,7 @@ function fill(T,progress,plan,active,earned,milestone){
  }
  return {progress:p,purchases,goals};
 }
-function propose(T,progress,preset,history=[],resets=0,statContext=null){
+function originalPropose(T,progress,preset,history=[],resets=0,statContext=null){
  if(!T.valid(progress))throw Error('Agent received invalid genuine Talent state');
  const rawPlan=typeof preset==='string'?getPlan(preset):preset,plan=statContext?{...rawPlan,statContext}:rawPlan;
  const earned=T.earned(progress),stage=activeFamilies(plan,earned,history,progress);
@@ -303,6 +303,166 @@ function propose(T,progress,preset,history=[],resets=0,statContext=null){
   resetReason,purchases:original.purchases,
   expectedNodes:[...original.progress.nodes],expectedElement:original.progress.element||'arcane',
   earned,spent:original.progress.nodes.length};
+}
+// B8.6B.2 R: validated strategic plans only. All other plans keep
+// the existing policy until independent population-wide validation.
+const signatureByPlan=new Map(Object.entries({"blood-sword":"heart_of_carnage","fury-daggers":"unchained_fury","fury-bow":"bow_pierce","radiance-pure":"heart_of_the_wild","decay-cycle-daggers":"corruption_cycle","decay-outbreak":"outbreak","decay-overflow-wand":"corruption_nova","arcane-arcane-pure":"arcane_mastery","arcane-fire-pure":"combustion","arcane-lightning-pure":"chain_discharge","aegis-radiance":"sanctuary","decay-arcane-aegis":"grave_bloom","blood-fury":"reapers_cadence","arcane-fire-aegis":"arcane_bastion"}));
+function incrementalMilestone(T,progress,plan,active,earned){
+ const goals=(plan.milestones||[]).filter(id=>!ownedSet(progress).has(id)&&usable(T.NODES.find(x=>x.id===id),active,plan.element||'arcane',plan));
+ const free=earned-progress.nodes.length;
+ const choices=goals.map((id,index)=>({id,index,cost:routeTo(T,progress,id,plan,active)?.length??Infinity}));
+ const target=plan.orderedMilestones?choices[0]:choices.find(g=>g.cost<=free);
+ return target&&target.cost<=free?target:null;
+}
+function incrementalFill(T,progress,plan,active,earned,milestone){
+ let p=progress,purchases=[],goals=[];
+ const add=(target,partial=false)=>{
+  const r=routeTo(T,p,target,plan,active);
+  if(!r)return false;
+  for(const id of r){
+   if(p.nodes.length>=earned)return false;
+   const next=T.allocate(p,id);
+   if(!next)return false;
+   p=next;purchases.push(id);
+   if(id==='element_choice'&&plan.element&&plan.element!=='arcane'){
+    const chosen=T.selectElement(p,plan.element);
+    if(!chosen)throw Error('Unavailable native elemental attunement '+plan.element);
+    p=chosen;
+   }
+  }
+  goals.push(target);
+  return true;
+ };
+ for(const family of active){
+  if(!ownedSet(p).has('affinity_'+family)){
+   // Allow partial route when only one point remains; no points are minted.
+   const route=routeTo(T,p,'affinity_'+family,plan,active);
+   if(route)for(const id of route){
+    if(p.nodes.length>=earned)break;
+    const next=T.allocate(p,id);if(!next)break;
+    p=next;purchases.push(id);
+   }
+  }
+  // First build a real functioning basic ability, not a detour of harmless
+  // +1 attributes toward an expensive late-game milestone. This also applies
+  // when a secondary/tertiary Affinity becomes affordable.
+  if(ownedSet(p).has('affinity_'+family)&&!ownedSet(p).has(OPENING_SKILLS[family])){
+   const route=routeTo(T,p,OPENING_SKILLS[family],plan,active);
+   if(route)for(const id of route){
+    if(p.nodes.length>=earned)break;
+    const next=T.allocate(p,id);if(!next)break;
+    p=next;purchases.push(id);
+   }
+  }
+ }
+ if(active.includes('arcane')&&!ownedSet(p).has('element_choice'))add('element_choice');
+ if(active.includes('arcane')&&plan.element&&plan.element!=='arcane'&&
+  ownedSet(p).has('element_choice')&&p.element!==plan.element){
+  const changed=T.selectElement(p,plan.element);if(changed)p=changed;
+ }
+ if(milestone&&!ownedSet(p).has(milestone.id))add(milestone.id);
+ // An explicit next skill path is preferred to blind stat accumulation.
+ const aspirational=(plan.milestones||[]).filter(id=>{
+  const n=T.NODES.find(x=>x.id===id);
+  return usable(n,active,plan.element||'arcane',plan)&&!ownedSet(p).has(id);
+ }).map((id,i)=>({id,i,cost:routeTo(T,p,id,plan,active)?.length??Infinity}))
+ .filter(x=>Number.isFinite(x.cost))
+ .sort((a,b)=>a.i-b.i||a.cost-b.cost);
+ for(let loops=0;loops<100&&p.nodes.length<earned;loops++){
+  const remaining=earned-p.nodes.length;
+  const pending=aspirational.filter(x=>!ownedSet(p).has(x.id));
+  const nextGoal=plan.orderedMilestones?
+   (pending[0]&&(routeTo(T,p,pending[0].id,plan,active)?.length||Infinity)<=remaining?pending[0]:null):
+   pending.find(x=>(routeTo(T,p,x.id,plan,active)?.length||Infinity)<=remaining);
+  if(nextGoal){if(add(nextGoal.id))continue;}
+  // Progress toward a known skill if close; prefer a legal best available
+  // node when the goal is still too remote.
+  const upcoming=aspirational.find(x=>!ownedSet(p).has(x.id));
+  const route=upcoming&&routeTo(T,p,upcoming.id,plan,active);
+  const onRoute=route?.[0];
+  const direct=bestAvailable(T,p,plan,active);
+  const chosen=onRoute&&T.allocate(p,onRoute)?onRoute:direct;
+  if(!chosen)break;
+  const next=T.allocate(p,chosen);if(!next)break;
+  p=next;purchases.push(chosen);
+  if(chosen==='element_choice'&&plan.element&&plan.element!=='arcane'){
+   const attuned=T.selectElement(p,plan.element);if(!attuned)throw Error('Attunement rejected');
+   p=attuned;
+  }
+ }
+ return {progress:p,purchases,goals};
+}
+
+function incrementalPropose(T,progress,preset,history=[],resets=0,statContext=null){
+ if(!T.valid(progress))throw Error('Agent received invalid genuine Talent state');
+ const rawPlan=typeof preset==='string'?getPlan(preset):preset,plan=statContext?{...rawPlan,statContext}:rawPlan;
+ const earned=T.earned(progress),stage=activeFamilies(plan,earned,history,progress);
+ const milestone=incrementalMilestone(T,progress,plan,stage.families,earned);
+ let original=incrementalFill(T,progress,plan,stage.families,earned,milestone);
+ let resetReason=null;
+ if(!T.valid(original.progress)||original.progress.xp!==progress.xp)
+  throw Error('Talent proposal must preserve real XP and tree validity');
+ return {plan:plan.primary,model:plan.model,focus:plan.focus,allowed:stage.families,
+  pressure:stage.pressure,milestone:milestone?.id||null,
+  resetReason,purchases:original.purchases,
+  expectedNodes:[...original.progress.nodes],expectedElement:original.progress.element||'arcane',
+  earned,spent:original.progress.nodes.length};
+}
+
+function adaptivePropose(T,progress,preset,history=[],resets=0,statContext=null){
+ const raw=typeof preset==='string'?getPlan(preset):preset,plan=statContext?{...raw,statContext}:raw;
+ const target=typeof preset==='string'?signatureByPlan.get(preset):null;
+ const initial=ownedSet(progress),earned=T.earned(progress);
+ // Reuse the incremental B8.6B planner, disallow its own respec path.
+ const inc=incrementalPropose(T,progress,preset,history,2,statContext);
+ if(inc.resetReason)throw Error('Unexpected incremental reset');const allowed=inc.allowed;
+ if(!target||initial.has(target)||inc.expectedNodes.some(id=>nodeId(id)===target)||!plan.milestones.includes(target))return inc;
+ const node=T.NODES.find(n=>n.id===target);
+ if(!node||node.pending||node.family&&!allowed.includes(node.family)||node.pair&&!node.pair.every(f=>allowed.includes(f))||node.element&&node.element!==(plan.element||'arcane'))return inc;
+ // Respect ordered milestones: only prioritize a terminal goal after
+ // preceding ordered goals are owned, or can be retained in the same build.
+ const previousGoals=plan.milestones.filter(id=>initial.has(id)),requiredEarlier=plan.orderedMilestones?plan.milestones.slice(0,plan.milestones.indexOf(target)):[];
+ const protectedCore=[OPENING_SKILLS[plan.primary],...progress.nodes.filter(id=>id.startsWith('affinity_')),'element_choice'].filter(id=>initial.has(id));
+ function build(reset,order){
+  let v=reset?T.reset(progress):progress;const purchases=[];
+  if(!v)return null;
+  const buy=id=>{
+   if(ownedSet(v).has(id))return true;
+   const route=routeTo(T,v,id,plan,allowed);
+   if(!route||route.length>earned-v.nodes.length)return false;
+   // A route may be partly legal before an exclusion; discard the entire
+   // hypothetical alternative if any requested step is rejected.
+   for(const step of route){
+    const next=T.allocate(v,step);if(!next)return false;v=next;purchases.push(step);
+    if(step==='element_choice'&&plan.element&&plan.element!=='arcane'){const next=T.selectElement(v,plan.element);if(!next)return false;v=next;}
+   }
+   return ownedSet(v).has(id);
+  };
+  for(const id of order)if(!buy(id))return null;
+  const extra=incrementalPropose(T,v,preset,history,2,statContext);
+  if(extra.resetReason)return null;
+  const final=new Set(extra.expectedNodes.map(nodeId)),lost=previousGoals.filter(id=>!final.has(id));
+  if(!final.has(target)||!protectedCore.every(id=>final.has(id))||!requiredEarlier.every(id=>final.has(id)))return null;
+  if(lost.length>(reset?1:0))return null;
+  if((progress.element||'arcane')!=='arcane'&&initial.has('element_choice')&&extra.expectedElement!==progress.element)return null;
+  return {...extra,purchases:[...purchases,...extra.purchases],resetReason:reset?'adaptive_signature_'+target:null,milestone:target,retained:previousGoals.length-lost.length};
+ }
+ // Prefer direct acquisition using the existing tree whenever it fits.
+ const direct=build(false,[...requiredEarlier,target]);
+ if(direct){const {retained,...result}=direct;return result;}
+ // Exactly one strategic respec per account, after opening development.
+ // A newly acquired signature must outweigh at most one displaced goal;
+ // never sacrifice the primary basic, owned affinities or attunement.
+ if(resets>=1||earned<12||!initial.has(OPENING_SKILLS[plan.primary]))return inc;
+ const core=[...new Set(['affinity_'+plan.primary,OPENING_SKILLS[plan.primary],...protectedCore])];
+ const orders=[[...core,...requiredEarlier,target],[target,...core,...requiredEarlier]];
+ const alternatives=orders.map(order=>build(true,[...new Set(order)])).filter(Boolean).sort((a,b)=>b.retained-a.retained||b.spent-a.spent||a.purchases.length-b.purchases.length);
+ if(!alternatives.length)return inc;
+ const {retained,...result}=alternatives[0];return result;
+}
+
+function propose(T,progress,preset,history=[],resets=0,statContext=null){
+ return (typeof preset==='string'&&signatureByPlan.has(preset)?adaptivePropose:originalPropose)(T,progress,preset,history,resets,statContext);
 }
 function evaluateGear(item,profile,baseScore,target='weapon'){
  if(!profile?.plan)return baseScore;

@@ -8,7 +8,7 @@ require('../combat/talent-graph-bridge.js');
 require('../combat/talent-graph-runtime.js');
 const T=globalThis.WandererAutomaticTalents,byId=new Map(T.NODES.map(node=>[node.id,node]));
 function buy(ids,options={}){
- let progress={...T.create(),xp:options.xp??10000,...(options.element?{element:options.element}:{})};
+ let progress={...T.create(),xp:options.xp??T.xpForPoints(100),...(options.element?{element:options.element}:{})};
  assert(T.valid(progress),'The fresh v15 progress must validate');
  const visiting=new Set();
  function purchase(id){

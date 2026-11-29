@@ -84,7 +84,7 @@ function parseArgs(args){
 }
 function talentPlan(build,points){
  if(!Number.isSafeInteger(points)||points<0||points>100)throw Error('Invalid Talent Tree point budget');
- let progress={...T.create(),xp:points*T.POINT_XP};
+ let progress={...T.create(),xp:T.xpForPoints(points)};
  if(points===0)return progress; // The real first Expedition starts with zero permanent points.
  for(const id of build.skills){
   const saved=progress,visiting=new Set();
@@ -596,7 +596,7 @@ function encounter(level,build,seed,kind,opts,forcedTrait=undefined,forcedBossMo
   // through automaticTalents and v012-gear-stats; surface them as evidence.
   // An earnedCheckpoint keeps its actual XP, gear, runes and allocations.
   // A controlledTalent fixture may contain synthetic XP; never relabel as earned.
-  characterLevel:Math.floor(entrantTalentProgress.xp/T.POINT_XP)+1,
+  characterLevel:T.levelInfo(entrantTalentProgress).level,
   talentXp:entrantTalentProgress.xp,
   talentPointsEarned:T.earned(entrantTalentProgress),
   permanentAttributesEarned:T.attributeBudget(entrantTalentProgress),

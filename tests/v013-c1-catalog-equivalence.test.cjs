@@ -42,7 +42,7 @@ test('consolidation: every node has a legal v15 purchase route within the 100 po
   const mode=n.element||'arcane',available=T.NODES.filter(x=>!x.pending&&(!x.element||x.element===mode));
   const route=R.plan(available,{},n.id);
   assert(route,n.id);
-  let p={...T.create(),xp:T.MAX_POINTS*T.POINT_XP,...(mode==='arcane'?{}:{element:mode})};
+  let p={...T.create(),xp:T.xpForPoints(T.MAX_POINTS),...(mode==='arcane'?{}:{element:mode})};
   for(const id of route.steps){p=T.allocate(p,id);assert(p,n.id+' cannot buy '+id);}
   assert(T.valid(p)&&p.nodes.includes(n.id),n.id);
  }
@@ -60,7 +60,7 @@ test('consolidation: no retired talent gates or descriptions remain in current c
  const retired=["hemovore","crimson_pact","rot_recovery","rot_symbiosis","life_conduit","lifeweave","lifeweaver","fury_momentum","living_inferno","absolute_winter","fire_focus","frost_focus","lightning_focus"];
  for(const id of retired){
   assert(!T.NODES.some(n=>n.id===id),id);
-  assert.equal(T.allocate({...T.create(),xp:10000},id),null,id);
+  assert.equal(T.allocate({...T.create(),xp:T.xpForPoints(100)},id),null,id);
  }
  for(const path of ['combat/v012-buildcraft.js','combat/talent-catalog.js','combat/talent-graph-next.js','combat/v012-combat-runtime.js','combat/talent-graph-bridge.js','combat/talent-graph-runtime.js']){
   const source=fs.readFileSync(path,'utf8');

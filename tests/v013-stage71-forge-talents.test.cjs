@@ -11,7 +11,7 @@ test('Stage 7.1 level one starts with no free talent points',()=>{
  assert.equal(T.earned(real),0,'real Camp startup must award zero talent points');
  assert.equal(typeof T.attributePoints,'undefined','manual attribute-point allocation must not exist');
  assert.equal(real.starterPoints,undefined,'real Camp startup must not inject legacy starter bonus');
- const one=T.award(p,100);assert.equal(T.earned(one),1);assert(T.allocate(one,'root_blood'));
+ const one=T.award(p,T.pointCost(0));assert.equal(T.earned(one),1);assert(T.allocate(one,'root_blood'));
  assert(!Object.prototype.hasOwnProperty.call(p,'starterPoints'),'new characters must not have a starter bonus');
 });
 test('Stage 7.1 Blueprints unlock only once and never just by clearing a Realm',()=>{
@@ -47,9 +47,9 @@ test('Camp counts both unspent Talent and post-cap Attribute points without gran
  assert(!source.includes('v013ProjectPanel(true)'),'Camp must not show Blueprint Collection');
  assert(!source.includes('state.crafting?.targetRecipe'),'retired recipe tracking must not be wired to Camp');
  const T=create(7102).talents;
- const gained=T.award(T.create(),100);
+ const gained=T.award(T.create(),T.pointCost(0));
  assert.equal(T.earned(gained),1);
  assert.equal(T.attributeBudget(gained),0,'attributes cannot be assigned before 100 Talent points');
- assert.equal(T.attributeBudget(T.award(gained,10000)),1,'post-100 XP grants one permanent stat');
+ assert.equal(T.attributeBudget(T.award(gained,T.xpForPoints(101)-gained.xp)),1,'post-100 XP grants one permanent stat');
  assert.equal(T.earned(gained)-gained.nodes.length,1,'Talent tab notification gains exactly one per level');
 });

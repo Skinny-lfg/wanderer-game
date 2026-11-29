@@ -22,7 +22,7 @@ function phase4CommitRealm({awardXp=false}={}){
  // reward ledger. Partial waves are rolled back by the entry checkpoint.
  if(awardXp&&root.WandererAutomaticTalents){
   const progress=ports.state.automaticTalents||root.WandererAutomaticTalents.create();
-  const run=ports.state.run,enemy=run?.enemy,base=enemy?.boss?45:enemy?.miniboss?30:run?20:15,groupReward=enemy?.boss||enemy?.miniboss?1:run?.totalMobCount>=18?1.3:run?.totalMobCount>=10?1.2:run?.totalMobCount>1?1.1:1,amount=Math.round(base*groupReward*(ports.phase6Run?.effects.wisdom?1.25:1));
+  const run=ports.state.run,enemy=run?.enemy,amount=root.WandererAutomaticTalents.encounterXP({expedition:Math.max(1,ports.phase1Controller.state.expedition),boss:!!enemy?.boss,elite:!!enemy?.miniboss,event:!run,totalMobCount:run?.totalMobCount||1,wisdom:!!ports.phase6Run?.effects.wisdom});
   ports.state.automaticTalents=root.WandererAutomaticTalents.award(progress,amount);
   if(run){
   const g=ports.phase1Controller.state,selected=g.selected||g.rewardPending||g.history.at(-1);const family=selected?.family||run?.planeFamily||'arcane';
