@@ -163,6 +163,7 @@ function prepare(level,build,seed,opts,desiredRisk=undefined,desiredFamily=undef
  // a native onCamp checkpoint (E already unlocked); never reroll, synthesize
  // affixes, grant Talents or pretend this is a naturally reached Boss room.
  const earned=opts.earnedCheckpoint||null;
+ if(opts.stageB86c1RewardSources!==undefined&&(!opts.stageB86cReplay||!opts.stageB86c1RewardSources||Object.keys(opts.stageB86c1RewardSources).sort().join(',')!=='online/v012-expedition-runtime.js,online/v012-persistence-runtime.js'||Object.values(opts.stageB86c1RewardSources).some(v=>typeof v!=='string'||!v.includes('B86C1_RESEARCH'))))throw Error('Invalid B8.6C.1 isolated reward sources');
  if(opts.stageB86cReplay!==undefined&&(opts.stageB86cReplay!==true||!earned||opts.lockScenarioStreams!==true||opts.boons!=='none'||opts.contracts!=='none'))throw Error('Invalid B8.6C detached replay fixture');
  const handStudy=opts.stageB32D8Hands;
  if(handStudy!==undefined){
@@ -243,6 +244,7 @@ function prepare(level,build,seed,opts,desiredRisk=undefined,desiredFamily=undef
     if(opts.stageArmorRuntimeSource!==undefined&&(opts.stage619BaselineRuntime!==undefined||opts.stage648c2eManaRuntimeSource!==undefined||typeof opts.stageArmorRuntimeSource!=='string'||!opts.stageArmorRuntimeSource.includes('WandererV012CombatRuntime')))throw Error('Invalid armor diagnostic runtime');
     if(opts.anchorSpreadResearch!==undefined&&(opts.anchorSpreadResearch!==true||opts.mode!=='encounter'||typeof opts.anchorSpreadBoonSource!=='string'||!opts.anchorSpreadBoonSource.includes('WandererV013ExpeditionBoons')||typeof opts.anchorSpreadBoon!=='boolean'))throw Error('Invalid isolated DoT spread study');
     const overrides={
+      ...(opts.stageB86c1RewardSources||{}),
       ...(opts.anchorSpreadResearch===true?{'online/v013-expedition-boons.js':opts.anchorSpreadBoonSource}:{}),
       ...(opts.stageArmorCoreSource===undefined?{}:{'combat/v012-combat-core.js':opts.stageArmorCoreSource}),
       ...(opts.stageArmorRuntimeSource===undefined?{}:{'combat/v012-combat-runtime.js':opts.stageArmorRuntimeSource}),
@@ -665,7 +667,7 @@ function dungeon(level,build,seed,opts,desiredRisk=undefined){
    if(a.events.run()?.event){events.push(a.events.run().event.id);resolveEvent(a);if(replay)xpLedger.push({room:node,kind:'event',xp:a.state().automaticTalents.xp-beforeXP,seconds:0,totalMobCount:0,won:true});continue;}
    const run=a.state().run,totalMobCount=run?.totalMobCount||1;
    const entry=fight(a,c,opts.tickLimit,opts.targetPolicy,opts.measure===true);rooms.push({room:node,kind:card.nodes[node].kind,...entry});
-   if(replay)xpLedger.push({room:node,kind:entry.type,totalMobCount,xp:a.state().automaticTalents.xp-beforeXP,seconds:entry.seconds,won:entry.won});
+   if(replay)xpLedger.push({room:node,kind:entry.type,totalMobCount,xp:a.state().automaticTalents.xp-beforeXP,seconds:entry.seconds,won:entry.won,...(opts.stageB86c1RewardSources?{roster:run?.b86c1Roster||null,receipt:run?.b86c1Receipt||null}: {})});
    if(entry.timedOut||g.stage==='failed')break;
    if(a.state().run?.status==='cleared'||a.results().eventExitPending||a.results().review){if(!a.exitResult())throw Error('Failed to exit resolved room '+node);}
   }catch(e){error=e.message;break;}
