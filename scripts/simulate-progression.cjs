@@ -345,7 +345,7 @@ function prepare(level,build,seed,opts,desiredRisk=undefined,desiredFamily=undef
    for(let i=0;i<st.runes.length;i++)if(!a.runes.equip(st.runes[i].id,i))throw Error('Native Shrine rejected controlled Anchor Rune');
   }
   if(opts.runes){const st=a.state(),families=build.families||[];const picks=families.includes('arcane')?['archmage','clarity','efficiency']:families.includes('aegis')?['bastion','bulwark','guard']:families.includes('decay')?['corruption','abyss','bastion']:['execution','haste',families.includes('blood')?'corruption':'devastation'];st.runes=picks.map(k=>a.makeRune(k,gearE,opts.rarity));st.runeSlots=st.runes.map(r=>r.id);}
-  a.setUnlocked(level);a.start(level,true);
+  a.setUnlocked(opts.stageB86cReplay===true?earned.unlocked:level);a.start(level,true);
   const c=a.controller(),g=c.state;
   if(g.expedition!==level||!g.dungeon?.cards?.length)throw Error('Current native v0.13 Dungeon unavailable at E'+level);
   const cards=g.dungeon.cards;
@@ -613,7 +613,7 @@ function encounter(level,build,seed,kind,opts,forcedTrait=undefined,forcedBossMo
   ...(weaponUtilityAudit?{weaponUtilityAudit}:{}),
   controlledTalentNodes:opts.controlledTalents?[...opts.controlledTalents.nodes]:null,
   controlledTalentMode:opts.controlledTalents?(opts.controlledTalents.element||'arcane'):null,
-  realm:card.name,affinity:card.family,risk:card.risk,nativeEncounter:kind,requestedGroupSize:count,groupSize:result.initialEnemies,unlocked:level,...result};
+  realm:card.name,affinity:card.family,risk:card.risk,nativeEncounter:kind,requestedGroupSize:count,groupSize:result.initialEnemies,unlocked:level,...(opts.stageB86c3Audit===true?{xpRoster:JSON.parse(JSON.stringify(run.xpRoster)),xpReceipt:run.xpReceipt?JSON.parse(JSON.stringify(run.xpReceipt)):null,xpAward:a.state().automaticTalents.xp-entrantTalentProgress.xp}:{}),...result};
 }
 function bossPreparationEncounter(level,build,seed,opts,strategy,forcedFamily=undefined){
  if(!['baseline','marked_elite','reliquary','both'].includes(strategy))throw Error('Unknown boss preparation strategy');
@@ -667,7 +667,7 @@ function dungeon(level,build,seed,opts,desiredRisk=undefined){
    if(a.events.run()?.event){events.push(a.events.run().event.id);resolveEvent(a);if(replay)xpLedger.push({room:node,kind:'event',xp:a.state().automaticTalents.xp-beforeXP,seconds:0,totalMobCount:0,won:true});continue;}
    const run=a.state().run,totalMobCount=run?.totalMobCount||1;
    const entry=fight(a,c,opts.tickLimit,opts.targetPolicy,opts.measure===true);rooms.push({room:node,kind:card.nodes[node].kind,...entry});
-   if(replay)xpLedger.push({room:node,kind:entry.type,totalMobCount,xp:a.state().automaticTalents.xp-beforeXP,seconds:entry.seconds,won:entry.won,...(opts.stageB86c1RewardSources?{roster:run?.b86c1Roster||null,receipt:run?.b86c1Receipt||null}: {})});
+   if(replay)xpLedger.push({room:node,kind:entry.type,totalMobCount,xp:a.state().automaticTalents.xp-beforeXP,seconds:entry.seconds,won:entry.won,roster:run?.xpRoster||run?.b86c1Roster||null,receipt:run?.xpReceipt||run?.b86c1Receipt||null});
    if(entry.timedOut||g.stage==='failed')break;
    if(a.state().run?.status==='cleared'||a.results().eventExitPending||a.results().review){if(!a.exitResult())throw Error('Failed to exit resolved room '+node);}
   }catch(e){error=e.message;break;}
@@ -681,7 +681,7 @@ function dungeon(level,build,seed,opts,desiredRisk=undefined){
   contractReward:g.dungeon?.stage7RewardPaid||null,contractProgress,contractResult,
   contractOutcome:g.stage==='finished'?'victory':g.stage==='failed'?'defeat':'unfinished',
   realm:card.name,risk:card.risk,route,rooms,events,stage:g.stage,won:g.stage==='finished',bossReached:rooms.some(r=>r.kind==='boss'),timedOut:rooms.some(r=>r.timedOut),error,seconds:+rooms.reduce((v,r)=>v+r.seconds,0).toFixed(2),damageDealt:rooms.reduce((v,r)=>v+r.damageDealt,0),damageTaken:rooms.reduce((v,r)=>v+r.damageTaken,0),manaSpent:rooms.reduce((v,r)=>v+r.manaSpent,0),minHpPct:rooms.length?Math.min(...rooms.map(r=>r.minHpPct)):null,lastHpPct:survival===null?null:+(100*survival).toFixed(1),goldNet:s.gold-initial.gold,fragmentsNet:s.fragments-initial.fragments,essenceNet:s.crafting.essence-initial.essence,coresNet:Object.fromEntries(Object.keys(initial.cores).map(k=>[k,(s.crafting.cores[k]||0)-(initial.cores[k]||0)])),
-  talentXpNet:s.automaticTalents.xp-initial.xp,...(replay?{sourceFrontier:opts.earnedCheckpoint.level,sourceXp:initial.xp,xpLedger}:{}),enemyAbilityCasts:rooms.reduce((n,x)=>n+x.enemyAbilityCasts,0),
+  talentXpNet:s.automaticTalents.xp-initial.xp,...(replay?{sourceFrontier:opts.earnedCheckpoint.level,sourceXp:initial.xp,xpLedger,rewardAudit:JSON.parse(JSON.stringify({loot:s.stash,overflow:s.expeditionOverflow,valuables:s.valuables,crafting:s.crafting,runes:s.runes,earned:a.results().earned}))}:{}),enemyAbilityCasts:rooms.reduce((n,x)=>n+x.enemyAbilityCasts,0),
   bossSummons:rooms.reduce((n,x)=>n+x.bossSummons,0),bossHealing:rooms.reduce((n,x)=>n+x.bossHealing,0),
   eliteSummons:rooms.reduce((n,x)=>n+x.eliteSummons,0),stepsLeft:g.dungeon?.steps};
 }

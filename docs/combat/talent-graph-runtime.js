@@ -10,9 +10,36 @@ function xpForPoints(n){if(!Number.isSafeInteger(n)||n<0||n>50000)throw Error('I
 function earnedLevels(xp){if(!Number.isSafeInteger(xp)||xp<0)throw Error('Invalid experience');while(thresholds.at(-1)<=xp)extend();let lo=0,hi=thresholds.length-1;while(lo+1<hi){const mid=Math.floor((lo+hi)/2);if(thresholds[mid]<=xp)lo=mid;else hi=mid;}return lo;}
 function levelInfo(v){const earned=earnedLevels(v.xp);return {earned,level:earned+1,current:v.xp-xpForPoints(earned),required:pointCost(earned)};}
 function expeditionMultiplier(e){if(!Number.isSafeInteger(e)||e<1)throw Error('Invalid Expedition');return Math.pow(1+(e-1)/4,.85);}
+// Historical room award retained for study reproducibility; not used by live persistence.
 function encounterXP({expedition=1,boss=false,elite=false,event=false,totalMobCount=1,wisdom=false}={}){
  const base=boss?45:elite?30:event?15:20,group=boss||elite||event?1:totalMobCount>=18?1.3:totalMobCount>=10?1.2:totalMobCount>1?1.1:1;
  return Math.round(base*group*expeditionMultiplier(expedition)*(wisdom?1.25:1));
+}
+// B8.6C.3: M2 + strong XP-only anti-farming.
+const CREATURE_XP=Object.freeze({principal:20,minion:2,elite:30,boss:45});
+function creatureRoster(actors){
+ if(!Array.isArray(actors)||!actors.length)throw Error('Missing original XP roster');
+ const roster={principal:0,minion:0,elite:0,boss:0};
+ for(const actor of actors){
+  if(!actor||typeof actor!=='object')throw Error('Invalid original XP actor');
+  const role=actor.boss?'boss':actor.miniboss?'elite':actor.role==='minion'?'minion':'principal';roster[role]++;
+ }
+ return roster;
+}
+function creatureBaseXP(roster){
+ if(!roster||!Object.keys(CREATURE_XP).every(k=>Number.isSafeInteger(roster[k])&&roster[k]>=0))throw Error('Invalid original XP roster');
+ const total=Object.keys(CREATURE_XP).reduce((n,k)=>n+roster[k],0);
+ if(!Number.isSafeInteger(total)||total<1)throw Error('Empty original XP roster');
+ const base=Object.keys(CREATURE_XP).reduce((n,k)=>n+CREATURE_XP[k]*roster[k],0);
+ if(!Number.isSafeInteger(base))throw Error('Invalid creature XP budget');return base;
+}
+function olderExpeditionXPFactor(expedition,frontier){
+ if(!Number.isSafeInteger(expedition)||expedition<1||!Number.isSafeInteger(frontier)||frontier<expedition)throw Error('Invalid XP frontier');
+ return Math.max(.2,Math.pow(Math.min(1,expedition/(.8*frontier)),1.5));
+}
+function creatureEncounterXP({expedition=1,frontier=expedition,roster=null,event=false,wisdom=false}={}){
+ const base=event?15:creatureBaseXP(roster);
+ return Math.round(base*expeditionMultiplier(expedition)*(wisdom?1.25:1)*olderExpeditionXPFactor(expedition,frontier));
 }
 const attributeBudget=xp=>Math.max(0,earnedLevels(xp)-MAX_POINTS);
 function upgradeLegacyXp(v){
@@ -75,6 +102,6 @@ function attributeBonuses(v){
  }
  return out;
 }
-root.WandererAutomaticTalents=Object.freeze({NODES:graph,MAX_POINTS,POINT_XP,XP_CURVE,ATTRIBUTES,pointCost,xpForPoints,levelInfo,expeditionMultiplier,encounterXP,upgradeLegacyXp,create,valid,earned,allocate,selectElement,award,reset,passiveIds,apply,bonuses,attributeBonuses,attributeBudget:v=>{if(!valid(v))throw Error('Invalid Talent/attribute progress');return attributeBudget(v.xp);},attributes,spentAttributes,availableAttributes,allocateAttribute,cap:()=>MAX_POINTS,graphProgress});
+root.WandererAutomaticTalents=Object.freeze({NODES:graph,MAX_POINTS,POINT_XP,XP_CURVE,ATTRIBUTES,pointCost,xpForPoints,levelInfo,expeditionMultiplier,encounterXP,CREATURE_XP,creatureRoster,creatureBaseXP,olderExpeditionXPFactor,creatureEncounterXP,upgradeLegacyXp,create,valid,earned,allocate,selectElement,award,reset,passiveIds,apply,bonuses,attributeBonuses,attributeBudget:v=>{if(!valid(v))throw Error('Invalid Talent/attribute progress');return attributeBudget(v.xp);},attributes,spentAttributes,availableAttributes,allocateAttribute,cap:()=>MAX_POINTS,graphProgress});
 })(globalThis);
 

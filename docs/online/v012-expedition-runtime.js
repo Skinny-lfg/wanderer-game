@@ -198,6 +198,10 @@ function phase1StartWave(resetScroll=false){
  }
  group[0].groupSlot=0;
  for(const enemy of group)enemy.groupClock=traits?traits.initialClock(enemy,enemy.groupSlot):Math.max(0,enemy.attackEvery-(.9+enemy.groupSlot*.3));
+ // B8.6C.3 — original actors including planned escorts/reserves, never later summons.
+ // Fix frontier before victory unlocks the following Expedition.
+ r.xpRoster=root.WandererAutomaticTalents.creatureRoster(group);
+ r.xpFrontier=Math.max(r.tier,g.unlocked);delete r.xpReceipt;
  r.initialMobCount=group.length;r.totalMobCount=group.length;r.enemies=fieldCount>1?group.slice(0,fieldCount):undefined;r.groupReserve=group.slice(fieldCount);if(fieldCount===1)delete r.enemies;r.enemy=group[0];r.encounterLeader=last&&(g.selected.boss||g.selected.elite)?group[0]:null;
  if(!statOnly&&last&&g.selected.boss)globalThis.WandererV013BossInfrastructure?.attach(r,group[0]);
  r.phase6Bounty=false;if(!statOnly&&r.enemy.miniboss&&ports.phase6Run?.effects.bounty){r.phase6Bounty=true;ports.phase6Run.effects.bounty=false;r.enemy.hp=r.enemy.maxhp=Math.ceil(r.enemy.maxhp*1.25);r.enemy.atk=Math.ceil(r.enemy.atk*1.25);}
