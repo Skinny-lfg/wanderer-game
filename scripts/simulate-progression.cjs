@@ -163,6 +163,7 @@ function prepare(level,build,seed,opts,desiredRisk=undefined,desiredFamily=undef
  // a native onCamp checkpoint (E already unlocked); never reroll, synthesize
  // affixes, grant Talents or pretend this is a naturally reached Boss room.
  const earned=opts.earnedCheckpoint||null;
+ if(opts.stageB86cReplay!==undefined&&(opts.stageB86cReplay!==true||!earned||opts.lockScenarioStreams!==true||opts.boons!=='none'||opts.contracts!=='none'))throw Error('Invalid B8.6C detached replay fixture');
  const handStudy=opts.stageB32D8Hands;
  if(handStudy!==undefined){
   if(!earned||opts.lockScenarioStreams!==true||!['owned','reference'].includes(handStudy.origin)||!handStudy.weapon?.id||handStudy.weapon.slot!=='weapon')throw Error('Invalid B3.2D.8 detached hand study');
@@ -179,7 +180,8 @@ function prepare(level,build,seed,opts,desiredRisk=undefined,desiredFamily=undef
   }else if(![handStudy.weapon,handStudy.offhand].filter(Boolean).every(x=>x.rarity===opts.rarity&&x.tier===globalThis.WandererV013Crafting.tierBand(gearE)))throw Error('Reference hand tier or rarity mismatch');
  }
  if(earned){
-  if(earned.level!==level||earned.unlocked<level||
+  const replay=opts.stageB86cReplay===true;
+  if((replay?(!Number.isSafeInteger(earned.level)||earned.level<level||earned.unlocked<earned.level):earned.level!==level)||earned.unlocked<level||
      !earned.equip||!earned.equip.weapon||
      !earned.automaticTalents||!T.valid(earned.automaticTalents)||
      T.earned(earned.automaticTalents)!==opts.points||
@@ -645,22 +647,25 @@ function dungeon(level,build,seed,opts,desiredRisk=undefined){
  const {a,c,g,card,gearE,resolvedSeed,seedShift,allocatedPoints}=prepare(level,build,seed,opts,desiredRisk);
   const gearFingerprint=equipmentFingerprint(a);
  const conditionId=g.dungeon?.foundationState?.conditionId||null;
- const route=shortestRoute(card),events=[],rooms=[],initial={gold:a.state().gold,fragments:a.state().fragments,essence:a.state().crafting.essence,
+ const replay=opts.stageB86cReplay===true,xpLedger=[],route=shortestRoute(card),events=[],rooms=[],initial={gold:a.state().gold,fragments:a.state().fragments,essence:a.state().crafting.essence,
   cores:{...a.state().crafting.cores},xp:a.state().automaticTalents.xp};
  let error=null;
  for(const node of route.slice(1)){
   if(g.stage==='failed'||g.stage==='finished')break;
   try{
+   const beforeXP=a.state().automaticTalents.xp;
    if(!c.visitRoom(node))throw Error('Room unreachable or insufficient steps: '+node);
    if(g.dungeon?.boonOffer){
     // Shrines are map rooms, never combat. The baseline simulator declines
     // optional powers; this is route coverage, not a Boon-balance experiment.
     const chosen=opts.boons==='first'?g.dungeon.boonOffer.ids[0]:null;
-     c.chooseBoon(chosen);events.push(chosen?'boon:'+chosen:'boon_shrine_skipped');continue;
+     c.chooseBoon(chosen);events.push(chosen?'boon:'+chosen:'boon_shrine_skipped');if(replay)xpLedger.push({room:node,kind:'boon',xp:a.state().automaticTalents.xp-beforeXP,seconds:0,totalMobCount:0,won:true});continue;
    }
    if(!a.enter())throw Error('Native entry rejected for room '+node);
-   if(a.events.run()?.event){events.push(a.events.run().event.id);resolveEvent(a);continue;}
+   if(a.events.run()?.event){events.push(a.events.run().event.id);resolveEvent(a);if(replay)xpLedger.push({room:node,kind:'event',xp:a.state().automaticTalents.xp-beforeXP,seconds:0,totalMobCount:0,won:true});continue;}
+   const run=a.state().run,totalMobCount=run?.totalMobCount||1;
    const entry=fight(a,c,opts.tickLimit,opts.targetPolicy,opts.measure===true);rooms.push({room:node,kind:card.nodes[node].kind,...entry});
+   if(replay)xpLedger.push({room:node,kind:entry.type,totalMobCount,xp:a.state().automaticTalents.xp-beforeXP,seconds:entry.seconds,won:entry.won});
    if(entry.timedOut||g.stage==='failed')break;
    if(a.state().run?.status==='cleared'||a.results().eventExitPending||a.results().review){if(!a.exitResult())throw Error('Failed to exit resolved room '+node);}
   }catch(e){error=e.message;break;}
@@ -674,7 +679,7 @@ function dungeon(level,build,seed,opts,desiredRisk=undefined){
   contractReward:g.dungeon?.stage7RewardPaid||null,contractProgress,contractResult,
   contractOutcome:g.stage==='finished'?'victory':g.stage==='failed'?'defeat':'unfinished',
   realm:card.name,risk:card.risk,route,rooms,events,stage:g.stage,won:g.stage==='finished',bossReached:rooms.some(r=>r.kind==='boss'),timedOut:rooms.some(r=>r.timedOut),error,seconds:+rooms.reduce((v,r)=>v+r.seconds,0).toFixed(2),damageDealt:rooms.reduce((v,r)=>v+r.damageDealt,0),damageTaken:rooms.reduce((v,r)=>v+r.damageTaken,0),manaSpent:rooms.reduce((v,r)=>v+r.manaSpent,0),minHpPct:rooms.length?Math.min(...rooms.map(r=>r.minHpPct)):null,lastHpPct:survival===null?null:+(100*survival).toFixed(1),goldNet:s.gold-initial.gold,fragmentsNet:s.fragments-initial.fragments,essenceNet:s.crafting.essence-initial.essence,coresNet:Object.fromEntries(Object.keys(initial.cores).map(k=>[k,(s.crafting.cores[k]||0)-(initial.cores[k]||0)])),
-  talentXpNet:s.automaticTalents.xp-initial.xp,enemyAbilityCasts:rooms.reduce((n,x)=>n+x.enemyAbilityCasts,0),
+  talentXpNet:s.automaticTalents.xp-initial.xp,...(replay?{sourceFrontier:opts.earnedCheckpoint.level,sourceXp:initial.xp,xpLedger}:{}),enemyAbilityCasts:rooms.reduce((n,x)=>n+x.enemyAbilityCasts,0),
   bossSummons:rooms.reduce((n,x)=>n+x.bossSummons,0),bossHealing:rooms.reduce((n,x)=>n+x.bossHealing,0),
   eliteSummons:rooms.reduce((n,x)=>n+x.eliteSummons,0),stepsLeft:g.dungeon?.steps};
 }

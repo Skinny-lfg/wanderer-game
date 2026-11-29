@@ -6,7 +6,7 @@ const MAX_POINTS=100,POINT_XP=100,ATTRIBUTES=catalog.ATTRIBUTES;
 const XP_CURVE='b86a-c',thresholds=[0];
 function pointCost(n){if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid point count');return Math.round(60+2*n+.006*n*n*n);}
 function extend(){const n=thresholds.length-1;thresholds.push(thresholds[n]+pointCost(n));}
-function xpForPoints(n){if(!Number.isSafeInteger(n)||n<0||n>20000)throw Error('Invalid point count');while(thresholds.length<=n)extend();const xp=thresholds[n];if(!Number.isSafeInteger(xp))throw Error('Experience threshold exceeds safe integer range');return xp;}
+function xpForPoints(n){if(!Number.isSafeInteger(n)||n<0||n>50000)throw Error('Invalid point count');while(thresholds.length<=n)extend();const xp=thresholds[n];if(!Number.isSafeInteger(xp))throw Error('Experience threshold exceeds safe integer range');return xp;}
 function earnedLevels(xp){if(!Number.isSafeInteger(xp)||xp<0)throw Error('Invalid experience');while(thresholds.at(-1)<=xp)extend();let lo=0,hi=thresholds.length-1;while(lo+1<hi){const mid=Math.floor((lo+hi)/2);if(thresholds[mid]<=xp)lo=mid;else hi=mid;}return lo;}
 function levelInfo(v){const earned=earnedLevels(v.xp);return {earned,level:earned+1,current:v.xp-xpForPoints(earned),required:pointCost(earned)};}
 function expeditionMultiplier(e){if(!Number.isSafeInteger(e)||e<1)throw Error('Invalid Expedition');return Math.pow(1+(e-1)/4,.85);}

@@ -32,7 +32,7 @@ add('hybrid-decay-blood',['decay','blood'],'twohand',['plague_spread','carrion_d
 const IDS=Object.keys(P),ELITES=['tank','berserker','vampire','caster','gravecaller','the_shepherd','the_gilded','the_headsman'];
 const SC=[...[1,2,3,4,8,12].map(size=>({id:'normal-'+size,kind:'normal',size})),...ELITES.map(elite=>({id:'elite-'+elite,kind:'elite',elite})),...FAMILIES.map(family=>({id:'boss-'+family,kind:'boss',family}))];
 function profile(id){
- const p=P[id];assert(p,id);const [weapon,offhandType,armorType]=W[p.w],options={xp:POINTS*T.POINT_XP,...(p.element&&p.element!=='arcane'?{element:p.element}:{})};
+ const p=P[id];assert(p,id);const [weapon,offhandType,armorType]=W[p.w],options={xp:T.xpForPoints(POINTS),...(p.element&&p.element!=='arcane'?{element:p.element}:{})};
  const mandatory=[...p.families.map(f=>'affinity_'+f),...p.skills];let t=buy(mandatory,options);assert(t.nodes.length<=POINTS,id+' mandatory budget');const used=()=>t.nodes.length;
  for(let pass=0;pass<POINTS&&used()<POINTS;pass++){let changed=false;for(const skill of p.skills){if(used()>=POINTS)break;const n=T.NODES.find(x=>x.id===skill);if(n?.maxRank>1){const next=T.allocate(t,skill);if(next){t=next;changed=true;}}}if(!changed)break;}
  const kindOrder={stat:0,basic:1,extension:2,focused:3,weapon:4,adaptive:5,element:6};
