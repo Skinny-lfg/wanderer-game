@@ -45,8 +45,8 @@ test('fresh v15 talent progress has no attribute currency until 100 Talent point
  assert.equal(T.attributeBudget(p),0);
  assert.equal(T.availableAttributes(p),0);
  assert.equal(T.allocateAttribute(p,'str'),null);
- assert.equal(T.attributeBudget(T.award(p,10000)),0);
- assert.equal(T.attributeBudget(T.award(p,10100)),1);
+ assert.equal(T.attributeBudget(T.award(p,T.xpForPoints(100))),0);
+ assert.equal(T.attributeBudget(T.award(p,T.xpForPoints(101))),1);
  assert(T.valid(p));
 });
 

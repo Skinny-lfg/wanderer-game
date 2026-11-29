@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const create=require('./v012-economy-harness.cjs');
 const S=require('../scripts/simulate-progression.cjs');
-function p15(a){let p=a.talents.award(a.talents.create(),200);for(const id of ['root_blood','affinity_blood']){const next=a.talents.allocate(p,id);assert(next,id);p=next;}return p;}
+function p15(a){let p=a.talents.award(a.talents.create(),a.talents.xpForPoints(2));for(const id of ['root_blood','affinity_blood']){const next=a.talents.allocate(p,id);assert(next,id);p=next;}return p;}
 test('native v15 graph does not accept old treeVersion 8, duplicates or non-earned nodes',()=>{
  const a=create(6001),T=a.talents,p=p15(a);
  assert.equal(p.treeVersion,15);assert(T.valid(p));assert.equal(T.valid({...p,treeVersion:8}),false);
@@ -12,7 +12,7 @@ test('native v15 graph does not accept old treeVersion 8, duplicates or non-earn
 test('native v15 purchase is locked behind graph prerequisites and uses actual XP',()=>{
  const a=create(6002),T=a.talents,p=p15(a);
  assert.equal(T.allocate(p,'bleeding_edge'),null);
- let advanced=T.award(p,300);
+ let advanced=T.award(p,T.xpForPoints(5)-p.xp);
  for(const id of ['basic_path_blood_0_1','gate_bleeding_edge','bleeding_edge']){advanced=T.allocate(advanced,id);assert(advanced,id);}
  assert(T.valid(advanced));assert(advanced.nodes.includes('bleeding_edge'));
  assert(T.passiveIds(advanced).includes('bleeding_edge'));
