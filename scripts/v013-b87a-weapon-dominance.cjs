@@ -81,11 +81,11 @@ function collect(id,i,config=R.CONFIG){
  assert.equal(new Set(snapshots.map(x=>x.level)).size,snapshots.length);
  return {id,seed,endLevel:acc.endLevel,clearedE10:acc.endLevel>=11,snapshots,trace:traceSummary(trace,acc),timeouts:sum(acc.attempts,t=>(t.rooms||[]).filter(r=>r.timedOut).length)};
 }
-function cell(cp,h,sc,si){
+function cell(cp,h,sc,si,limit=13000,audit=null){
  const st=cp.state,t=st.automaticTalents,families=t.nodes.filter(x=>x.startsWith('affinity_')).map(x=>x.slice(9));
  const build={id:cp.id,weapon:st.equip.weapon.subtype,families:families.length?families:['blood'],skills:[]};
  const seed=cp.seed+cp.level*100003+si*1009+1900000,family=FAMILIES[(Math.floor((cp.seed-SEED)/STEP)+si)%FAMILIES.length];
- const opts={mode:'encounter',points:cp.points,gear:'current',rarity:cp.level===3?'Uncommon':'Rare',runes:false,contracts:'none',targetPolicy:'mechanics',measure:true,tickLimit:13000,lockScenarioStreams:true,controlledTalents:t,earnedCheckpoint:st,stageB31EquipmentAudit:true,...(sc.elite?{stage619EliteType:sc.elite}:{}),...(h.origin==='current'?{}:{stageB32D8Hands:{origin:h.origin,weapon:h.weapon,offhand:h.offhand}})};
+ const opts={mode:'encounter',points:cp.points,gear:'current',rarity:cp.level===3?'Uncommon':'Rare',runes:false,contracts:'none',targetPolicy:'mechanics',measure:true,tickLimit:limit,...(audit?{stalemateAudit:audit}:{}),lockScenarioStreams:true,controlledTalents:t,earnedCheckpoint:st,stageB31EquipmentAudit:true,...(sc.elite?{stage619EliteType:sc.elite}:{}),...(h.origin==='current'?{}:{stageB32D8Hands:{origin:h.origin,weapon:h.weapon,offhand:h.offhand}})};
  const x=S.encounter(cp.level,build,seed,sc.kind,opts,undefined,undefined,family,1,sc.size);
  assert.equal(x.level,cp.level);assert.equal(x.pointsSpent,cp.spent);assert.equal(x.talentXp,t.xp);assert.deepEqual(x.controlledTalentNodes,t.nodes);assert.equal(x.weaponType,h.weapon.subtype);assert.equal(offType({subtype:x.offhandType}),offType(h.offhand));
  assert.equal(x.affinity,family);if(sc.size)assert.equal(x.requestedGroupSize,sc.size);if(sc.elite)assert.equal(x.eliteType,sc.elite);if(sc.kind==='boss')assert.equal(x.bossAffinity,family);
@@ -178,19 +178,62 @@ function shard(i,j){
  fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(OUT+'/shard-'+i+'-'+j+'.json.gz',zlib.gzipSync(JSON.stringify({manifest:manifest(),id,i,j,accounts})));
  console.log('B87A_SHARD='+JSON.stringify({id,j,accounts:accounts.length,checkpoints:sum(accounts,a=>a.snapshots.length),fights:sum(accounts,a=>sum(a.snapshots,c=>c.rows.length)),errors:accounts.filter(a=>a.error).map(a=>({seed:a.seed,error:a.error,diagnostic:a.diagnostic}))}));
 }
-function aggregate(){
- const m=manifest(),all=[],missing=[],invalid=[];
+function aggregate(recover=false){
+ const m=manifest(),all=[],missing=[],invalid=[],originalManifest=recover?{...m,commit:'5e6ca3b9c42950ea81b255b893f44bfee6405d57',studyHash:crypto.createHash('sha256').update(execFileSync('git',['show','5e6ca3b9c42950ea81b255b893f44bfee6405d57:scripts/v013-b87a-weapon-dominance.cjs'])).digest('hex')}:m;
+ const sourceDir=recover?'reports/b87a-original':OUT;
  for(const [i,id] of IDS.entries())for(let j=0;j<3;j++)try{
-  const x=JSON.parse(zlib.gunzipSync(fs.readFileSync(OUT+'/shard-'+i+'-'+j+'.json.gz')));assert.deepEqual(x.manifest,m);assert.equal(x.id,id);assert.equal(x.i,i);assert.equal(x.j,j);assert.equal(x.accounts.length,4);for(const [k,a] of x.accounts.entries()){assert.equal(a.id,id);assert.equal(a.index,j*4+k);assert.equal(a.seed,m.seeds[a.index]);}all.push(...x.accounts);
+  const x=JSON.parse(zlib.gunzipSync(fs.readFileSync(sourceDir+'/shard-'+i+'-'+j+'.json.gz')));assert.deepEqual(x.manifest,originalManifest);assert.equal(x.id,id);assert.equal(x.i,i);assert.equal(x.j,j);assert.equal(x.accounts.length,4);for(const [k,a] of x.accounts.entries()){assert.equal(a.id,id);assert.equal(a.index,j*4+k);assert.equal(a.seed,m.seeds[a.index]);}all.push(...x.accounts);
  }catch(e){(e.code==='ENOENT'?missing:invalid).push({i,j,error:e.message});}
- const cps=all.flatMap(a=>a.snapshots),rows=cps.flatMap(c=>c.rows),integrity={accounts:all.length,expected:m.accounts,missing,invalid,errors:all.filter(a=>a.error).length,naturalTimeouts:sum(all,a=>a.timeouts),controlledTimeouts:rows.filter(r=>r.timeout).length,checkpoints:cps.length,fights:rows.length};
+ const cps=all.flatMap(a=>a.snapshots),recovery=recover?recoverTimeouts(cps):null,rows=cps.flatMap(c=>c.rows),integrity={accounts:all.length,expected:m.accounts,missing,invalid,errors:all.filter(a=>a.error).length,naturalTimeouts:sum(all,a=>a.timeouts),controlledTimeouts:rows.filter(r=>r.timeout).length,checkpoints:cps.length,fights:rows.length};
  const clean=integrity.accounts===m.accounts&&!missing.length&&!invalid.length&&!integrity.errors&&!integrity.naturalTimeouts&&!integrity.controlledTimeouts;
  const trace=all.flatMap(a=>a.trace),flow=Object.fromEntries(Array.from({length:10},(_,i)=>[i+1,Object.fromEntries(WEAPONS.map(w=>{const rs=trace.filter(x=>x.level===i+1&&x.weapon===w);return [w,Object.fromEntries(['drops','merchantOffers','merchantAffordable','merchantPositive','merchantBuys','forgeOffers','forgePositive','forgeCrafts','visiblePlans','aboveThreshold','equips'].map(k=>[k,sum(rs,x=>x[k])]))];}))]));
  const levels=LEVELS.map(level=>({level,...compact(cps.filter(c=>c.level===level))})),profiles=IDS.flatMap(id=>LEVELS.map(level=>({id,level,...compact(cps.filter(c=>c.id===id&&c.level===level))})));
- const report={manifest:m,integrity,clean,levels,profiles,flow,limitations:['Read-only natural checkpoints after Camp, not a census of all discarded gear. Visible owned packages use conservative final capacity, not a proven executable transaction order. Trace events are opportunities, not unique items; candidate traces may already be filtered by existing policy.','Native reference rolls same tier and rarity, one independent roll per checkpoint, not equal realized affixes or exact total hand budget. Sword/None is diagnostic, not equivalent to a two-hand package. Owned items compare real opportunity cost but may differ in rarity and tier.','Same talents, nonhand equipment, runes and encounter roster per checkpoint/scenario. Detached fights with fresh resources, no potions/contracts, no natural preparation. Outcomes conditional on reaching checkpoint. Utility estimates are not universal combat power.','Win rates may saturate under current easy difficulty; paired both-win time delta, survival, resource and secondary damage are diagnostic, not causal player choice. No policy or gameplay changes. No gems or economy mechanics.']};
+ const report={manifest:m,originalManifest:recover?originalManifest:undefined,recovery,integrity,clean,levels,profiles,flow,limitations:['Read-only natural checkpoints after Camp, not a census of all discarded gear. Visible owned packages use conservative final capacity, not a proven executable transaction order. Trace events are opportunities, not unique items; candidate traces may already be filtered by existing policy.','Native reference rolls same tier and rarity, one independent roll per checkpoint, not equal realized affixes or exact total hand budget. Sword/None is diagnostic, not equivalent to a two-hand package. Owned items compare real opportunity cost but may differ in rarity and tier.','Same talents, nonhand equipment, runes and encounter roster per checkpoint/scenario. Detached fights with fresh resources, no potions/contracts, no natural preparation. Outcomes conditional on reaching checkpoint. Utility estimates are not universal combat power.','Win rates may saturate under current easy difficulty; paired both-win time delta, survival, resource and secondary damage are diagnostic, not causal player choice. No policy or gameplay changes. No gems or economy mechanics.']};
  fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(OUT+'/summary.json',JSON.stringify(report,null,2));
  for(const p of profiles)console.log('B87A_PROFILE='+JSON.stringify({id:p.id,level:p.level,checkpoints:p.checkpoints,fights:p.fights,preferredOwned:p.preferredOwned,currentPreferred:p.currentPreferred,ownedSelectedPreferred:p.ownedSelectedPreferred,referenceSelectedPreferred:p.referenceSelectedPreferred,diagnosis:{...p.diagnosis,detail:undefined},current:p.current,ownedSelected:p.ownedSelected,referencePackages:p.referencePackages,referenceSelection:p.referenceSelection}));
- console.log('B87A_OVERVIEW='+JSON.stringify({integrity,clean,flow,levels:levels.map(({referencePairs,availability,diagnosis,...l})=>({...l,diagnosis:{...diagnosis,detail:undefined}}))}));if(!clean)process.exitCode=1;
+ console.log('B87A_OVERVIEW='+JSON.stringify({integrity,clean,recovery:recovery?{...recovery,groups:recovery.groups.map(({attempts,...g})=>g)}:null,flow,levels:levels.map(({referencePairs,availability,diagnosis,...l})=>({...l,diagnosis:{...diagnosis,detail:undefined}}))}));if(!clean&&(!recover||integrity.accounts!==m.accounts||missing.length||invalid.length||integrity.errors||integrity.naturalTimeouts||recovery.errors.length))process.exitCode=1;
+ if(recover&&!clean)console.log('::warning::Controlled encounters remain unresolved; balance acceptance is blocked, but the diagnostic completed.');
 }
-module.exports={IDS,HANDS,SC,LEVELS,COUNT,manifest,collect,cell,studyAccount,diagnosis,traceSummary};
-if(require.main===module){const [cmd,i,j]=process.argv.slice(2);if(cmd==='plan')console.log('B87A_PLAN='+JSON.stringify(manifest()));else if(cmd==='shard')shard(Number(i),Number(j));else if(cmd==='aggregate')aggregate();else throw Error('Unknown command');}
+// Reuse immutable source artifacts. Extend only whole matched scenario groups
+// with an original timeout; all other rows remain byte-for-byte unchanged.
+function recoverTimeouts(cps){
+ const originalTimeouts=sum(cps,c=>c.rows.filter(r=>r.timeout).length),groups=[],errors=[];
+ for(const cp of cps){
+  const affected=[...new Set(cp.rows.filter(r=>r.timeout).map(r=>r.scenario))];
+  for(const name of affected){
+   try{
+    const si=SC.findIndex(x=>x.id===name),sc=SC[si];assert(sc);
+    const old=cp.rows.filter(r=>r.scenario===name),hands=[cp.current,...cp.owned,...cp.reference];
+    assert.equal(old.length,hands.length);
+    let next=old,limit=13000,attempts=[];
+    for(const cap of [26000,52000]){
+     const observations=[];
+     next=hands.map((h,i)=>{
+      const trace=[];
+      const audit={observe(r,tick,stage){
+       if(tick!==0&&tick%1000!==0)return null;
+       const actors=[...(r.enemies?.length?r.enemies:[r.enemy]),...(r.groupReserve||[])].filter(x=>x&&x.hp>0);
+       trace.push({tick,stage,seconds:r.combatSeconds,heroHp:r.hp,heroMaxHp:r.maxhp,heroMp:r.mp,barrier:r.barrier,actors:actors.map(x=>({role:x.role,boss:!!x.boss,elite:!!x.miniboss,hp:x.hp,maxhp:x.maxhp,barrier:x.barrier||0})),damage:r.metrics?.damageDealt||0,damageTaken:r.metrics?.damageTaken||0,bossHealing:r.metrics?.bossHealing||0});
+       return null;
+      }};
+      const r=cell(cp,h,sc,si,cap,audit);assert.equal(r.scenarioHash,old[i].scenarioHash);assert.equal(r.nonhands,old[i].nonhands);assert.equal(r.origin,old[i].origin);assert.equal(r.package,old[i].package);assert.equal(r.weaponId,old[i].weaponId);assert.equal(r.offhandId,old[i].offhandId);
+      if(!old[i].timeout)assert.deepEqual(JSON.parse(JSON.stringify(r)),old[i],'Previously resolved row changed');
+      if(old[i].timeout)observations.push({origin:h.origin,package:h.package,timeout:r.timeout,won:r.won,died:r.died,seconds:r.seconds,trace});
+      return r;
+     });
+     limit=cap;attempts.push({cap,remaining:next.filter(r=>r.timeout).length,observations});
+     if(!next.some(r=>r.timeout))break;
+    }
+    const key=r=>r.origin+'/'+r.package+'/'+r.weaponId+'/'+r.offhandId;
+    const map=new Map(next.map(r=>[key(r),r]));assert.equal(map.size,next.length);
+    cp.rows=cp.rows.map(r=>r.scenario===name?map.get(key(r)):r);assert(cp.rows.every(Boolean));
+    const g={id:cp.id,seed:cp.seed,level:cp.level,scenario:name,originalTimeouts:old.filter(r=>r.timeout).length,remaining:next.filter(r=>r.timeout).length,limit,pairedRows:old.length,attempts};groups.push(g);
+    console.log('B87A_RECOVERY_GROUP='+JSON.stringify({...g,attempts:attempts.map(a=>({cap:a.cap,remaining:a.remaining,observations:a.observations.map(({trace,...x})=>({...x,last:trace.at(-1),first:trace[0]}))}))}));
+   }catch(e){errors.push({id:cp.id,seed:cp.seed,level:cp.level,scenario:name,error:e.message,stack:String(e.stack).slice(0,2500)});}
+  }
+ }
+ const remaining=sum(cps,c=>c.rows.filter(r=>r.timeout).length);
+ return {sourceRun:46399190784,sourceCommit:'5e6ca3b9c42950ea81b255b893f44bfee6405d57',originalTimeouts,remaining,recovered:originalTimeouts-remaining,groups,errors};
+}
+module.exports={IDS,HANDS,SC,LEVELS,COUNT,manifest,collect,cell,studyAccount,diagnosis,traceSummary,recoverTimeouts};
+if(require.main===module){const [cmd,i,j]=process.argv.slice(2);if(cmd==='plan')console.log('B87A_PLAN='+JSON.stringify(manifest()));else if(cmd==='shard')shard(Number(i),Number(j));else if(cmd==='aggregate')aggregate();else if(cmd==='recover')aggregate(true);else throw Error('Unknown command');}
