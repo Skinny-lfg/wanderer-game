@@ -1,0 +1,63 @@
+name: v0.13 B8.7B.2 - Weapon identity and utility diagnosis
+on:
+  push:
+    branches: ['balance/b2.3-offhand-consolidation']
+    paths:
+      - 'scripts/v013-b87b2-weapon-identity.cjs'
+      - '.github/workflows/v013-b87b2-weapon-identity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --test tests/v013-b87b-forge-forecast.test.cjs tests/v013-natural-progression.test.cjs
+      - run: node scripts/v013-b87b2-weapon-identity.cjs smoke
+  study:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b87b2-weapon-identity.cjs shard ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b87b2-shard-${{ matrix.profile }}
+          path: reports/b87b2/study-*.json
+          if-no-files-found: error
+  summary:
+    needs: study
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: b87b2-shard-*
+          path: reports/b87b2
+          merge-multiple: true
+      - run: node scripts/v013-b87b2-weapon-identity.cjs aggregate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b87b2-summary
+          path: reports/b87b2/summary.json
+          if-no-files-found: error
