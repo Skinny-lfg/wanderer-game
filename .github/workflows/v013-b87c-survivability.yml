@@ -1,0 +1,83 @@
+name: v0.13 B8.7C - Affinity identity and survivability
+on:
+  push:
+    branches: ['balance/b2.3-offhand-consolidation']
+    paths:
+      - 'scripts/v013-b87c-survivability.cjs'
+      - '.github/workflows/v013-b87c-survivability.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --test tests/v013-b87b-forge-forecast.test.cjs tests/v013-natural-progression.test.cjs
+      - run: node scripts/v013-b87c-survivability.cjs smoke
+  controlled:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b87c-survivability.cjs controlled ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b87c-controlled-${{ matrix.profile }}
+          path: reports/b87c/controlled-*.json
+          if-no-files-found: error
+  natural:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b87c-survivability.cjs natural ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b87c-natural-${{ matrix.profile }}
+          path: reports/b87c/natural-*.json
+          if-no-files-found: error
+  summary:
+    needs: [controlled, natural]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: b87c-*
+          path: reports/b87c
+          merge-multiple: true
+      - run: node scripts/v013-b87c-survivability.cjs aggregate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b87c-summary
+          path: reports/b87c/summary.json
+          if-no-files-found: error
