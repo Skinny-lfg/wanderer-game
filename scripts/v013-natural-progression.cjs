@@ -543,19 +543,20 @@ function gearInvestmentCandidates(a,profile,level){
   for(const {influence,progress} of variants){
    const example=forge.preview(recipe.id,level,influence);if(!example)continue;
    const targets=handTargets(example,profile)||(adaptiveCommitment(profile)?adaptiveTargets(example,profile):decisionQuality(profile)?gearDecisionTargets(example,profile):['ring1','ring2'].includes(recipe.slot)?['ring1','ring2']:[recipe.slot]);
-   if(FORGE_EV.enabled(profile)){
+   if(FORGE_EV.enabled(profile)||(profile.stageB87bWeaponForecast===true&&recipe.slot==='weapon')){
     // Preview supplies only legal item shape; its random affix values never score this decision.
     if(!targets.some(slot=>investmentAllowed(example,profile,slot,s.equip)))continue;
     const ev=FORGE_EV.forecast(a,profile,recipe,level,influence,(item,slot)=>investmentAllowed(item,profile,slot,s.equip));
     if(!ev)continue;
     const cost=progress.cost;
-    EQUIPMENT_AI.trace(profile,{phase:'forge',kind:'offer',recipe:recipe.id,slot:ev.slot,subtype:example.subtype,rarity:recipe.rarity,influence,gain:ev.gain,pUpgrade:ev.pUpgrade,meanGain:ev.meanGain,expectedAttempts:ev.expectedAttempts,samples:ev.samples,eligible:ev.accepted,fragments:cost.fragments,essence:cost.essence,reagents:cost.reagents});
+    const previewGain=profile.stageB87bWeaponForecast===true&&recipe.slot==='weapon'?FORGE_EV.evaluate(a,profile,example,(item,slot)=>investmentAllowed(item,profile,slot,s.equip))?.gain:null;
+    EQUIPMENT_AI.trace(profile,{phase:'forge',kind:'offer',recipe:recipe.id,slot:ev.slot,subtype:example.subtype,rarity:recipe.rarity,influence,gain:ev.gain,pUpgrade:ev.pUpgrade,meanGain:ev.meanGain,expectedAttempts:ev.expectedAttempts,samples:ev.samples,eligible:ev.accepted,previewGain,fragments:cost.fragments,essence:cost.essence,reagents:cost.reagents});
     if(ev.accepted)options.push({recipe,target:{slot:ev.slot,gain:ev.gain,immediate:ev.meanGain},influence,gain:ev.gain,ev,acquisition,fragments:cost.fragments,essence:cost.essence,reagents:cost.reagents,efficiency:efficiency(ev.gain,cost.fragments,cost.essence,cost.reagents)});
     continue;
    }
    const target=targets.filter(slot=>investmentAllowed(example,profile,slot,s.equip)).map(slot=>({slot,...ACQUISITION.value(a,profile,example,slot,investmentGain(example,profile,slot,s.equip,a),acquisition,'forge')}))
     .sort((x,y)=>y.gain-x.gain)[0];
-   if(target&&EQUIPMENT_AI.enabled(profile))EQUIPMENT_AI.trace(profile,{phase:'forge',kind:'offer',recipe:recipe.id,slot:target.slot,subtype:example.subtype,gain:Number.isFinite(target.gain)?target.gain:null,fragments:progress.cost.fragments,essence:progress.cost.essence,reagents:progress.cost.reagents});
+   if(target&&EQUIPMENT_AI.enabled(profile))EQUIPMENT_AI.trace(profile,{phase:'forge',kind:'offer',recipe:recipe.id,slot:target.slot,subtype:example.subtype,rarity:recipe.rarity,influence,gain:Number.isFinite(target.gain)?target.gain:null,fragments:progress.cost.fragments,essence:progress.cost.essence,reagents:progress.cost.reagents});
    if(!target||target.gain<5)continue;
    options.push({recipe,target,influence,gain:target.gain,acquisition,fragments:progress.cost.fragments,essence:progress.cost.essence,reagents:progress.cost.reagents,efficiency:efficiency(target.gain,progress.cost.fragments,progress.cost.essence,progress.cost.reagents)});
   }
@@ -1646,7 +1647,7 @@ function simulateAccount(seed,id,opts,simulationOptions={}){
    try{
     const canPivot=!profile.fixedResearchBuild&&!profile.plan&&!!PIVOTS[id]&&!pivoted&&attempt>=3&&a.state().automaticTalents.nodes.length>=4&&
      acc.attempts.filter(x=>x.level===level&&!x.error&&x.status!=='error').length>=2;
-    const nextProfile=canPivot?{...pivotProfile(id),...(profile.offhandPolicy==='b23'?{synergyAudit:true,agentCompatibilityOnly:true,decisionIsolation:'hands',strictResearchIdentity:false,offhandPolicy:'b23'}:{}),...(EQUIPMENT_AI.enabled(profile)?{equipmentIntelligence:profile.equipmentIntelligence,equipmentTrace:profile.equipmentTrace}:{})}:activeProfile;
+    const nextProfile=canPivot?{...pivotProfile(id),...(profile.offhandPolicy==='b23'?{synergyAudit:true,agentCompatibilityOnly:true,decisionIsolation:'hands',strictResearchIdentity:false,offhandPolicy:'b23'}:{}),...(EQUIPMENT_AI.enabled(profile)?{equipmentIntelligence:profile.equipmentIntelligence,equipmentTrace:profile.equipmentTrace,...(profile.stageB87bWeaponForecast===true?{stageB87bWeaponForecast:true}:{})}:{})}:activeProfile;
     const camp=prepareCamp(a,nextProfile,level,decisionModel,
      {...(canPivot?{resetReason:'two_undefeated_attempts_at_E'+level}:profile.plan?{history:acc.attempts,priorResets:acc.attempts.reduce((n,t)=>n+(t.camp?.resets?.length||0),0)}:{}),equipEarnedRunes:simulationOptions.equipEarnedRunes!==false});
     if(canPivot){if(camp.resets.length!==1)throw Error('Expected one native profile reset');activeProfile=nextProfile;pivoted=true;}
