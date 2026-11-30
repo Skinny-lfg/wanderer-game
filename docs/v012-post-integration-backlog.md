@@ -1663,3 +1663,8 @@ Preservar nomes, icons, imagem de item, rarity tint, slots vazios, placeholders,
 P0: corrigir efeitos de família gratuitos, Runas garantidas E1..E200 e save versioning/anti-dup sem tocar main/Firebase; P1: coluna 5+centro+5, testes mobile. Confirmar CI dedicated e testes Playwright em dev para Rune final e affinity no passivo.
 
 STATUS: IMPLEMENTAÇÃO AINDA NÃO AUTORIZADA NESTA CONVERSA; texto guardado para futura integração Codex. Corrige a incerteza registada na Secção 27, ponto 08.
+
+
+## ADENDA B8.8A — Seventh Reach: Intended Archetypes & Design Identity (30/11/2026)
+
+Referência de trabalho: [Affinity Identity Matrix](../research/affinity-identity-matrix.md). Decay física e mágica (Wand e Staff) são arquétipos intencionais; não se exige viabilidade de toda combinação legal. Matriz P/S/X provisória nas restantes células, a rever pelo utilizador. Não forçar as escolhas dos agentes nem alterar gameplay. B8.8B: stress tests de investigação; B8.8C: custo de oportunidade/progressão e Decay caster; B8.8D: corrigir apenas problemas demonstrados; B8.9: calibração representativa E10. Aegis+Arcane e Radiance são hipóteses de investigação, não nerfs aprovados. Corrigir instrumentação defensiva antes de usar métricas finas. Merchant/gemas e novas mecânicas adiados. Estado: documentação preparada, matriz sujeita a revisão, sem alterações de balanceamento ou novas simulações. Esta adenda não sincroniza as outras alterações históricas do Google Docs.
