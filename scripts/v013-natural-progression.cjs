@@ -1074,6 +1074,8 @@ function selectRoom(c,profile,vitals,context={}){
    else score+=profile.name==='Daring'?22:36;
    if(hpRatio<.65&&count>1)score+=12;
   }
+  // B8.9A.5 approved Count Awareness: bounded visible-group XP incentive.
+  if(type==='combat'&&context.capabilities?.areaReady&&hpRatio>=.85&&slack>=2){const visibleLower=Number(n.range?.[0]??n.count??1),visibleUpper=Number(n.range?.[1]??n.count??1);if(Number.isFinite(visibleLower)&&Number.isFinite(visibleUpper)&&visibleLower>=1&&visibleUpper>=visibleLower)score-=Math.min(12,3*Math.log2(visibleLower));}
   if(type==='shrine')score-=19;
   if(type==='spring')score-=hpRatio<.8?27:5;
   if(type==='event')score-=3;
