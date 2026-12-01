@@ -91,7 +91,8 @@ jobs:
           pattern: b89a6b-*
           path: reports/b89a6b
           merge-multiple: true
-      - run: node scripts/v013-b89a6b-calibration.cjs aggregate
+      - name: Aggregate and flag censored controlled encounters
+        run: node scripts/v013-b89a6b-calibration.cjs aggregate
       - uses: actions/upload-artifact@v4
         if: always()
         with:
