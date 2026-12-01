@@ -104,14 +104,14 @@ test('B3 Final: main-hand Double Attack works with either offhand; offhand itsel
  const shield=item('offhand','Shield');
  assert.deepEqual(hit(null,shield,.249),hit(old,shield,.249));
 });
-test('B3 Final: Sword physical Parry has a strict 12% threshold, not a spell dodge',()=>{
+test('B8.9A.4B: Sword no longer avoids physical hits through Parry',()=>{
  function strike(roll,type,weapon,off){
   const {a,r}=fight(weapon);r.stats.off=off;r.hp=r.maxhp=1000;r.barrier=0;r.stats.defense=0;r.stats.blockChance=0;r.stats.attacksPerSec=.1;r.enemy.atk=100;r.enemy.attackType=type;r.enemy.attackEvery=1;r.tEnemy=1;r.enemy.groupClock=1;r.enemy.effect=null;a.rng(roll);a.tick();
   return {parries:r.metrics.parries||0,hp:r.hp};
  }
  for(const off of [dagger,item('offhand','Shield')]){
   const yes=strike(.119,'physical','Sword',off),no=strike(.12,'physical','Sword',off);
-  assert.equal(yes.parries,1);assert.equal(yes.hp,1000);assert.equal(no.parries,0);assert(no.hp<1000);
+  assert.equal(yes.parries,0);assert(yes.hp<1000);assert.equal(no.parries,0);assert(no.hp<1000);
   assert.equal(strike(.119,'spell','Sword',off).parries,0);
   assert.equal(strike(.119,'physical','Mace',off).parries,0);
  }

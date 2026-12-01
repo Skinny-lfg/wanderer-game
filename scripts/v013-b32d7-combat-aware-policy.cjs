@@ -16,7 +16,7 @@ function evaluate({stats:s,equip,talents:t,level,legacy:x,core:CORE}){
  const tome=o==='Tome'&&mana>0?(equip.offhand?.v013Trait==='echoing_recall'?5:3)/6:0;
  const physicalHit=(factor,def)=>Math.max(1,Math.round(ap*factor)-Math.round(def*(r('affinity_fury')?.9:1)));
  const guard=clamp(n(s.blockChance)/100,0,.65),guardReduction=clamp(n(s.blockReduction),0,1),eva=CORE.evasionChance(n(s.evasionRating),level,20,.45),physicalShare=.7;
- const parry=w==='Sword'?.12:0,proc=(rate,chance,icd)=>rate*chance/(1+rate*chance*icd);
+ const parry=0,proc=(rate,chance,icd)=>rate*chance/(1+rate*chance*icd);
  const outbreakEligible=!!r('outbreak')&&!!r('affinity_decay')&&['blood','decay','radiance','aegis','fury','arcane'].filter(f=>r('affinity_'+f)).length===1&&mana*.85>=16;
  const magicHit=Math.max(1,sp*(F[w]||1)*(1+.12*r('elemental_force')));
  // Native talent gated conservative credits, not full runtime emulation.
@@ -58,7 +58,7 @@ function evaluate({stats:s,equip,talents:t,level,legacy:x,core:CORE}){
   // Modest credit for funded infusion, bounded and explicitly provisional.
   const infusion=attuned?sp*.25*fraction:0;
   const expectedAttacks=pressure/interval,physicalAvoid=1-physicalShare*(1-(1-parry)*(1-eva));
-  const incoming=Math.max(enemyAtk*.24,enemyAtk*(1-Math.min(.75,n(s.defense)/(Math.max(1,n(s.defense)+enemyAtk*1.35)))))*physicalAvoid*(1-guard*guardReduction)*(1-clamp(.04*r('fortified'),0,.28))*expectedAttacks;
+  const incoming=Math.max(enemyAtk*.24,enemyAtk*(1-Math.min(.75,n(s.defense)/(Math.max(1,n(s.defense)+enemyAtk*1.35)))))*physicalAvoid*(1-guard*guardReduction)*(1-clamp(.04*r('fortified'),0,.28))*expectedAttacks*(w==='Mace'?1-clamp((proc(aps,0.35,4)-proc(aps,.25,4))*(label==='boss'?.4:1)/Math.max(1,group?pressure:1),0,.06):1);
   const counter=w==='Sword'&&o==='Shield'?proc(expectedAttacks*physicalAvoid,guard,2.5)*physicalHit(1,enemyDef)*.65:0;
   const heal=x.healing*(1+n(s.healingPower))+(r('affinity_radiance')?hp*.002:0)+(r('life_bloom')?hp*Math.min(.006,.0025*Math.sqrt(r('life_bloom'))):0);
   const living=r('living_force')?Math.min(heal*.20,hp*.05/4):0;
@@ -68,7 +68,7 @@ function evaluate({stats:s,equip,talents:t,level,legacy:x,core:CORE}){
   const shield=x.barrier*(1+n(s.wardBonus)+n(s.barrierPower))*(o==='Orb'&&ward?clamp(gross/Math.max(1,ward),.05,1):1);
   const sustain=Math.min(incoming*.90,Math.max(0,heal+shield));
   const netIncoming=Math.max(incoming*.10,incoming-sustain);
-  const multi=group?direct*Math.min(1,x.secondary)*.65+dot*Math.min(1,x.secondary)*.25+(r('arcane_nova')&&attuned?infusion*.35:0)+passive*.5:0;
+  const multi=group?direct*Math.min(w==='Bow'&&r('bow_pierce')?1.25:1,x.secondary)*.65+dot*Math.min(w==='Bow'&&r('bow_pierce')?1.25:1,x.secondary)*.25+(r('arcane_nova')&&attuned?infusion*.35:0)+passive*.5:0;
   // Smooth progress floor: a hard wall is not an absolute ban, and a DoT
   // bypass estimate is not asserted as exact. Ward is a stress scenario only.
   const hpDps=Math.max(gross*.03,gross-ward)+multi;

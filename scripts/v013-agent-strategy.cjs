@@ -28,10 +28,10 @@ function classify({equipment={},talents={},stats={}}={}){
  const armor=equipment.armor?.armorType||equipment.armor?.subtype||null;
  let area=0,focus=1,defense=0;const sources=[];
  function add(type,amount,label){if(type==='area')area+=amount;else if(type==='focus')focus+=amount;else defense+=amount;sources.push({kind:type,value:amount,source:label});}
- if(main==='Two-Handed')add('area',2.9,'native two-handed cleave');
+ if(main==='Two-Handed')add('area',2.0,'single cleave and conditional 15% Whirlwind');
  if(main==='Bow')add('area',1.9,'native bow piercing');
- if(main==='Two-Handed'&&has('cleave_mastery'))add('area',1.2,'cleave mastery');
- if(main==='Bow'&&has('bow_pierce'))add('area',.8,'bow pierce');
+ if(main==='Two-Handed'&&has('cleave_mastery'))add('area',.9,'Sweeping Force: 60% secondary damage and 35% Whirlwind');
+ if(main==='Bow'&&has('bow_pierce'))add('area',1.3,'Piercing and Ricochet');
  if(main==='Daggers'&&has('fan_of_blades'))add('area',2.3,'fan of blades');
  if(main==='Mace'&&has('mace_shockwave'))add('area',1.9,'mace shockwave');
  if(main==='Sword'&&offhand==='Shield'&&has('sword_sweep'))add('area',1.6,'shielded sweep');
@@ -71,6 +71,7 @@ function classify({equipment={},talents={},stats={}}={}){
  if(daggerRate>0)add('focus',Math.min(.6,daggerRate*.8),'independent offhand strike');
  if(offhandBleed)add('focus',.4,'offhand shares Bleeding Edge cooldown');
  if(offhandRot)add('focus',.4,'offhand shares paid Corrupting Touch cooldown');
+ if(main==='Mace')add('defense',.3,'eligible 35% stun; bounded control');
  if(armor==='Plate')add('defense',2,'plate armor');
  if(offhand==='Shield')add('defense',2,'shield');
  if(offhand==='Orb')add('defense',.8,'orb ward');

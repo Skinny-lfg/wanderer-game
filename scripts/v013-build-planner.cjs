@@ -26,7 +26,7 @@ const BUILDS=Object.freeze({
  // Controlled weapon and potion-preparation preferences. All share the
  // SAME legal talent plans; no loadout is granted, dropped or forced.
  'blood-sword':{primary:'blood',model:'pure',weapons:['Sword'],armor:'Leather',milestones:['blood_harvest','third_cut','heart_of_carnage'],focus:'bleed'},
- 'blood-two-handed':{primary:'blood',model:'pure',weapons:['Two-Handed'],armor:'Leather',milestones:['blood_harvest','third_cut','heart_of_carnage'],focus:'bleed'},
+ 'blood-two-handed':{primary:'blood',model:'pure',weapons:['Two-Handed'],armor:'Leather',milestones:['cleave_mastery','blood_harvest','third_cut','heart_of_carnage'],orderedMilestones:true,focus:'bleed'},
  'fury-daggers':{primary:'fury',model:'pure',weapons:['Daggers'],armor:'Leather',milestones:['battle_tempo','sundering_assault','unchained_fury'],focus:'speed'},
  'fury-bow':{primary:'fury',model:'pure',weapons:['Bow'],armor:'Leather',milestones:['bow_pierce','battle_tempo','sundering_assault'],focus:'speed',orderedMilestones:true},
  'arcane-wand':{primary:'arcane',model:'pure',element:'arcane',weapons:['Wand'],armor:'Cloth',milestones:['arcane_resonance','arcane_surge','arcane_mastery'],focus:'spell'},
@@ -306,7 +306,7 @@ function originalPropose(T,progress,preset,history=[],resets=0,statContext=null)
 }
 // B8.6B.2 R: validated strategic plans only. All other plans keep
 // the existing policy until independent population-wide validation.
-const signatureByPlan=new Map(Object.entries({"blood-sword":"heart_of_carnage","fury-daggers":"unchained_fury","fury-bow":"bow_pierce","radiance-pure":"heart_of_the_wild","decay-cycle-daggers":"corruption_cycle","decay-outbreak":"outbreak","decay-overflow-wand":"corruption_nova","arcane-arcane-pure":"arcane_mastery","arcane-fire-pure":"combustion","arcane-lightning-pure":"chain_discharge","aegis-radiance":"sanctuary","decay-arcane-aegis":"grave_bloom","blood-fury":"reapers_cadence","arcane-fire-aegis":"arcane_bastion"}));
+const signatureByPlan=new Map(Object.entries({"blood-sword":"heart_of_carnage","blood-two-handed":"cleave_mastery","fury-daggers":"unchained_fury","fury-bow":"bow_pierce","radiance-pure":"heart_of_the_wild","decay-cycle-daggers":"corruption_cycle","decay-outbreak":"outbreak","decay-overflow-wand":"corruption_nova","arcane-arcane-pure":"arcane_mastery","arcane-fire-pure":"combustion","arcane-lightning-pure":"chain_discharge","aegis-radiance":"sanctuary","decay-arcane-aegis":"grave_bloom","blood-fury":"reapers_cadence","arcane-fire-aegis":"arcane_bastion"}));
 function incrementalMilestone(T,progress,plan,active,earned){
  const goals=(plan.milestones||[]).filter(id=>!ownedSet(progress).has(id)&&usable(T.NODES.find(x=>x.id===id),active,plan.element||'arcane',plan));
  const free=earned-progress.nodes.length;

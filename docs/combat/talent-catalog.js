@@ -8,11 +8,11 @@ const ATTRIBUTES=Object.freeze([
   "cha"
 ]);
 const NODES=Object.freeze([
- {"id":"cleave_mastery","name":"Sweeping Force","description":"Two-Handed cleave deals 60% instead of 40% damage to secondary targets."},
+ {"id":"cleave_mastery","name":"Sweeping Force","description":"Two-Handed Cleave and Whirlwind deal 60% instead of 40% damage to additional enemies. Whirlwind chance rises from 15% to 35% when at least two additional active enemies are alive."},
  {"id":"fire_spread","name":"Wildfire","description":"Funded Fire casts spread Burn to up to two enemies at 65% damage for up to three seconds, with a small immediate splash."},
  {"id":"frost_spread","name":"Winter Field","description":"Paid Frost casts apply one Frost stack and 2s Chill to up to two other active enemies."},
  {"id":"plague_spread","name":"Contagion","description":"On kill, spread one active Bleed and Rot at 50% strength to up to two enemies. Active recipients take five transferred ticks instantly; effects cannot spread again."},
- {"id":"bow_pierce","name":"Piercing","description":"Bow hits one additional foe for 100% instead of 66% damage. Secondary weapon hits apply eligible statuses at reduced chance and potency."},
+ {"id":"bow_pierce","name":"Piercing","description":"Bow pierces one additional enemy for 100% instead of 66% damage, then ricochets to a second additional enemy for 50% damage. Piercing retains full eligible secondary status chance and potency; Ricochet uses half."},
  {"id":"fan_of_blades","name":"Fan of Blades","description":"Daggers strike up to two additional enemies for 22% damage each."},
  {"id":"sword_sweep","name":"Shielded Sweep","description":"Sword and Shield attacks hit one additional enemy for 25% damage."},
  {"id":"mace_shockwave","name":"Concussive Swing","description":"Mace attacks deal 30% damage to one additional enemy and slow its attacks for one second."},

@@ -538,18 +538,19 @@ function v013CarrionDetonation(r,enemy,real){
   }
  }
 }
-function v013SecondaryWeaponStatus(r,e,base,real){
+function v013SecondaryWeaponStatus(r,e,base,real,scaleOverride){
+ const scale=scaleOverride??(r.stats.main?.subtype==='Bow'?1:.5);
  if(!ports.isPhase1Run()||!ports.phase1Build||!(real>0))return;
  if(!e.bleedStacks||!e.v012Rot?.length)e.carrionCharge=0;
  if(e.hp>0){
   const previous=r.enemy;
-  try{r.enemy=e;const ctx=phase2Context(r);ctx.base=base;ctx.metric=(key,n)=>ports.phase6Metric(r,key,n);WandererV012Buildcraft.onSecondaryWeaponStatus(ports.phase1Build,ctx,r.stats.main?.subtype==='Bow'?1:.5,r.stats.main?.subtype==='Bow'?1:.5);}
+  try{r.enemy=e;const ctx=phase2Context(r);ctx.base=base;ctx.metric=(key,n)=>ports.phase6Metric(r,key,n);WandererV012Buildcraft.onSecondaryWeaponStatus(ports.phase1Build,ctx,scale,scale);}
   finally{r.enemy=previous;}
   const s=r.stats,kind=s.main?.subtype;
   // Enemy-facing status affixes only; no self-heals, Barrier or recursive damage procs.
   const apply=(effect,chance,mult)=>{
-   if(!['bleed','burn','slow','sunder'].includes(effect)||ports.gameRandom()>=chance*(kind==='Bow'?1:.5))return;
-   ports.applyAffinity(effect,e,s,mult,real,kind==='Bow'?1:.5);
+   if(!['bleed','burn','slow','sunder'].includes(effect)||ports.gameRandom()>=chance*scale)return;
+   ports.applyAffinity(effect,e,s,mult,real,scale);
    const d=e.dots?.[effect]?.at(-1);if(d&&['bleed','burn'].includes(effect))d.secondaryOrigin='weapon';
    ports.phase6Metric(r,'secondaryEquipmentStatusApplied',1);
   };
@@ -558,7 +559,7 @@ function v013SecondaryWeaponStatus(r,e,base,real){
  }
  v013CarrionDetonation(r,e,real);
 }
-function groupSecondaryDamage(r,base,factors,label,physical=false){
+function groupSecondaryDamage(r,base,factors,label,physical=false,ricochet=false){
  if(!r.enemies||r.enemies.length<2)return 0;
  const targets=r.enemies.filter(enemy=>enemy!==r.enemy&&enemy.hp>0).slice(0,factors.length);let hit=0;
  for(const [i,enemy] of targets.entries()){
@@ -567,7 +568,7 @@ function groupSecondaryDamage(r,base,factors,label,physical=false){
    :base)*factors[i]));
   if(enemy.baseDef>0&&enemy.def<enemy.baseDef)amount=Math.max(1,Math.round(amount*(1+(ports.phase1Build?.runtime?.talentBonuses?.sunderDamage||0))));
   const actual=v013SecondaryHit(r,enemy,amount);
-  if(physical)v013SecondaryWeaponStatus(r,enemy,amount,actual);
+  if(physical)v013SecondaryWeaponStatus(r,enemy,amount,actual,ricochet&&i===1?.5:undefined);
   hit++;
  }
  if(hit&&label.includes('Piercing Arrow'))ports.phase6Metric(r,'pierced',hit);
@@ -683,10 +684,10 @@ function weaponAttack(r,offhandStrike=false){
  // Cooldowns run in combat seconds and persist across waves of one expedition.
 
  if(cast)offhandPaidAction(r);
- if(kind==='Mace'&&now>=(e.stunImmuneUntil||0)&&ports.gameRandom()<.25){
-  e.stunnedUntil=now+(e.boss ? .4 : 1);e.stunImmuneUntil=now+4;ports.phase6Metric(r,'maceStuns',1);
+ if(kind==='Mace'&&now>=(e.stunImmuneUntil||0)){ports.phase6Metric(r,'b32d9aMaceRolls',1);if(ports.gameRandom()<0.35){
+  e.stunnedUntil=now+(e.boss ? .4 : 1);e.stunImmuneUntil=now+4;ports.phase6Metric(r,'maceStuns',1);ports.phase6Metric(r,'b32d9aMaceStuns',1);
   ports.floatText('STUN','enemy',false,'',e);ports.addLog('Stunned '+e.name,'good');
- }
+ }}
  if(s.bonus.sunderExpose&&e.baseDef>0&&e.def<=e.baseDef*.5)damage=Math.round(damage*1.08);
  const endlessBonus=offhandStrike?0:WandererV012CombatCore.endlessWeaponDamageBonus(r.tier,weapon,off);
  if(endlessBonus)damage=Math.max(1,Math.round(damage*(1+endlessBonus)));
@@ -757,9 +758,9 @@ function weaponAttack(r,offhandStrike=false){
   WandererV012Buildcraft.onOffhandStatus(ports.phase1Build,ctx);
  }
  if(!cast)v013CarrionDetonation(r,e,real);
- if(!offhandStrike&&kind==='Two-Handed'){const factor=ports.state.automaticTalents?.nodes?.includes('cleave_mastery')?.6:.4;groupSecondaryDamage(r,base,[factor,factor],'⚔ Cleave',true);}
+ if(!offhandStrike&&kind==='Two-Handed'){const mastery=!!ports.state.automaticTalents?.nodes?.includes('cleave_mastery'),factor=mastery?.6:.4,available=(r.enemies||[]).filter(enemy=>enemy!==r.enemy&&enemy.hp>0).length;let whirl=false;if(available>=2){ports.phase6Metric(r,'b32d9aWhirlRolls',1);if(mastery)ports.phase6Metric(r,'b32d9aMasteryWhirlRolls',1);whirl=ports.gameRandom()<(mastery?0.35:0.15);}const factors=whirl?[factor,factor,factor,factor]:[factor],hits=groupSecondaryDamage(r,base,factors,whirl?'⚔ Whirlwind':'⚔ Cleave',true);ports.phase6Metric(r,'b32d9aCleaveSwings',1);ports.phase6Metric(r,'b32d9aCleaveHits',hits);if(mastery)ports.phase6Metric(r,'b32d9aMasterySwings',1);if(whirl){ports.phase6Metric(r,'b32d9aWhirlProcs',1);ports.phase6Metric(r,'b32d9aWhirlHits',hits);if(mastery){ports.phase6Metric(r,'b32d9aMasteryWhirlProcs',1);ports.phase6Metric(r,'b32d9aMasteryWhirlHits',hits);}}}
  if(!offhandStrike&&kind==='Daggers'&&ports.state.automaticTalents?.nodes?.includes('fan_of_blades'))groupSecondaryDamage(r,base,[.22,.22],'🗡 Fan of Blades',true);
- if(!offhandStrike&&kind==='Bow')groupSecondaryDamage(r,base,ports.state.automaticTalents?.nodes?.includes('bow_pierce')?[1]:[.66],'🏹 Piercing Arrow',true);
+ if(!offhandStrike&&kind==='Bow'){const mastery=!!ports.state.automaticTalents?.nodes?.includes('bow_pierce');const hits=groupSecondaryDamage(r,base,mastery?[1,.5]:[.66],'🏹 Piercing Arrow',true,mastery);ports.phase6Metric(r,'b32d9aBowSwings',1);if(mastery)ports.phase6Metric(r,'b32d9aBowMasterySwings',1);if(hits>0)ports.phase6Metric(r,'b32d9aBowPierceHits',1);if(hits>1)ports.phase6Metric(r,'b32d9aBowRicochetHits',1);}
  if(!offhandStrike&&kind==='Sword'&&off?.subtype==='Shield'&&ports.state.automaticTalents?.nodes?.includes('sword_sweep'))groupSecondaryDamage(r,base,[.25],'⚔ Shielded Sweep',true);
  if(!offhandStrike&&kind==='Mace'&&ports.state.automaticTalents?.nodes?.includes('mace_shockwave')){const secondary=r.enemies?.find(enemy=>enemy!==r.enemy&&enemy.hp>0);groupSecondaryDamage(r,base,[.3],'🔨 Concussive Swing',true);if(secondary&&secondary.hp>0)secondary.slowTime=Math.max(secondary.slowTime||0,1);}
  if(cast&&v013LightningChain(r))v013LightningChainDamage(r,base);
@@ -981,9 +982,9 @@ function updateFight(){
   const special=e.miniboss||e.boss;
   if(special)raw=Math.round(raw*(1-.04*learned('brace')));
   const attackType=ports.enemyAttackType(e);
-  if(attackType==='physical'&&s.main?.subtype==='Sword'&&ports.gameRandom()<.12){
-   r.lastImpact={parry:true,source:e.name,at:r.combatSeconds};ports.floatText('PARRY','hero');ports.phase6Metric(r,'parries',1);
-  }else if(ports.tryDodge(r,attackType)){
+  // Preserve the historical Sword physical-hit RNG draw for reproducibility; no Parry.
+  if(attackType==='physical'&&s.main?.subtype==='Sword')ports.gameRandom();
+  if(ports.tryDodge(r,attackType)){
   r.lastImpact={source:e.name,at:r.combatSeconds,dodge:true};
    ports.phase6Metric(r,'dodges',1);
    ports.animateEnemyStrike(enemyAbilityVfx);

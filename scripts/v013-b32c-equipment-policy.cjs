@@ -41,10 +41,10 @@ function adaptiveFeatures({stats:s,adaptiveStats:extra,weapon:w,off:o,nodes,equi
  const rot=rotPaid*.04*(nominal+sp)*4*(1+.15*rank('virulent_rot'));
  const dots=(bleed+rot)*(1+num(extra.dotPower));
  // Credit cleave only when the actual weapon/offhand and acquired nodes enable it.
- const secondary=w==='Bow'?(rank('bow_pierce')?1:.66):w==='Two-Handed'?(rank('cleave_mastery')?1.2:.8):w==='Daggers'&&rank('fan_of_blades')?.44:w==='Sword'&&o==='Shield'&&rank('sword_sweep')?.25:w==='Mace'&&rank('mace_shockwave')?.3:0;
+ const secondary=w==='Bow'?(rank('bow_pierce')?1.5:.66):w==='Two-Handed'?(rank('cleave_mastery')?1.23:.58):w==='Daggers'&&rank('fan_of_blades')?.44:w==='Sword'&&o==='Shield'&&rank('sword_sweep')?.25:w==='Mace'&&rank('mace_shockwave')?.3:0;
  const single=direct*(rank('single_target_mastery')&&!caster?1.15:1)+dots;
  // Maximum two primary foes in the native arena. Partial simultaneous target uptime.
- const group=direct*(1+Math.min(1,secondary)*.75)+dots*(1+(w==='Bow'?.75:Math.min(1,secondary)*.25));
+ const group=direct*(1+Math.min(w==='Bow'&&rank('bow_pierce')?1.25:1,secondary)*.75)+dots*(1+(w==='Bow'?.75:Math.min(w==='Bow'&&rank('bow_pierce')?1.25:1,secondary)*.25));
  const guard=clamp(num(s.blockChance)/100,0,.65),guardReduction=clamp(num(s.blockReduction),0,1);
  const eva=CORE.evasionChance(num(s.evasionRating),level,20,.45);
  const def=Math.max(0,num(s.defense)),ward=1+Math.max(0,num(s.wardBonus)+num(s.barrierPower)),heal=1+Math.max(0,num(s.healingPower));
