@@ -1,0 +1,95 @@
+name: v0.13 B8.9A.6B - Targeted difficulty calibration
+on:
+  push:
+    branches: ['balance/b2.3-offhand-consolidation']
+    paths:
+      - 'scripts/v013-b89a6b-calibration.cjs'
+      - 'scripts/v013-b89a6b-scaler.cjs'
+      - '.github/workflows/v013-b89a6b-calibration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --test tests/v013-b89a6-difficulty.test.cjs tests/v013-b89a5-xp-awareness.test.cjs tests/v013-b89a4b-native-weapons.test.cjs tests/v013-b86c3-native-creature-xp.test.cjs tests/v013-natural-progression.test.cjs
+      - run: node scripts/v013-b89a6b-calibration.cjs smoke
+  natural:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27]
+        block: [0,1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b89a6b-calibration.cjs natural ${{ matrix.profile }} ${{ matrix.block }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b89a6b-natural-${{ matrix.profile }}-${{ matrix.block }}
+          path: reports/b89a6b/natural-*.json.gz
+          if-no-files-found: error
+  controlled:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b89a6b-calibration.cjs controlled ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b89a6b-controlled-${{ matrix.profile }}
+          path: reports/b89a6b/controlled-*.json.gz
+          if-no-files-found: error
+  summary:
+    needs: [natural, controlled]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: b89a6b-*
+          path: reports/b89a6b
+          merge-multiple: true
+      - run: node scripts/v013-b89a6b-calibration.cjs aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b89a6b-summary
+          path: reports/b89a6b/summary.json
+          if-no-files-found: error
