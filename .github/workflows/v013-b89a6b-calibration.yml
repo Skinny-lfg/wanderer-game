@@ -21,8 +21,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      - name: Validate calibration script syntax
+        run: |
+          node --check scripts/v013-b89a6b-calibration.cjs
+          node --check scripts/v013-b89a6b-scaler.cjs
       - run: node --test tests/v013-b89a6-difficulty.test.cjs tests/v013-b89a5-xp-awareness.test.cjs tests/v013-b89a4b-native-weapons.test.cjs tests/v013-b86c3-native-creature-xp.test.cjs tests/v013-natural-progression.test.cjs
-      - run: node scripts/v013-b89a6b-calibration.cjs smoke
+      - name: Calibration smoke test
+        run: node --trace-uncaught scripts/v013-b89a6b-calibration.cjs smoke
   natural:
     needs: gate
     runs-on: ubuntu-latest
