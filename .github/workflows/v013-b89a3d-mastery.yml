@@ -1,0 +1,87 @@
+name: v0.13 B8.9A.3D - Whirlwind specialization and talent investment
+on:
+  push:
+    branches: ['balance/b2.3-offhand-consolidation']
+    paths:
+      - 'scripts/v013-b89a3d-mastery.cjs'
+      - '.github/workflows/v013-b89a3d-mastery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --test tests/v013-b87b-forge-forecast.test.cjs tests/v013-natural-progression.test.cjs
+      - run: node scripts/v013-b89a3d-mastery.cjs smoke
+  natural:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b89a3d-mastery.cjs natural ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b89a3d-natural-${{ matrix.profile }}
+          path: reports/b89a3d/natural-*.json.gz
+          if-no-files-found: error
+  controlled:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/v013-b89a3d-mastery.cjs controlled ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b89a3d-controlled-${{ matrix.profile }}
+          path: reports/b89a3d/controlled-*.json.gz
+          if-no-files-found: error
+  summary:
+    needs: [natural, controlled]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: b89a3d-*
+          path: reports/b89a3d
+          merge-multiple: true
+      - run: node scripts/v013-b89a3d-mastery.cjs aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b89a3d-summary
+          path: reports/b89a3d/summary.json
+          if-no-files-found: error
