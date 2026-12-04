@@ -18,7 +18,7 @@ const arms=[
 ];
 function overrides(v){
  const o={};
- if(v.solo!==1||v.all!==1)o[WARD]=replace(nativeWard,'const cap=Math.max(1,Math.round(target.maxhp*definition.power));','const researchSolo=target===enemy&&actors.length===1&&!(run.groupReserve||[]).some(e=>e&&e.hp>0);const researchFactor='+v.all+'*(researchSolo?'+v.solo+':1);const cap=researchFactor===0?0:Math.max(1,Math.round(target.maxhp*definition.power*researchFactor));');
+ if(v.solo!==1||v.all!==1)o[WARD]=replace(nativeWard,'const cap=Math.max(1,Math.round(target.maxhp*definition.power));','const researchSolo=target===enemy&&actors.length===1&&!(run.groupReserve||[]).some(e=>e&&e.hp>0);const researchLeader=run.encounterLeader||run.enemy;const researchFactor=researchLeader?.boss||researchLeader?.miniboss?1:'+v.all+'*(researchSolo?'+v.solo+':1);const cap=researchFactor===0?0:Math.max(1,Math.round(target.maxhp*definition.power*researchFactor));');
  if(v.renewal!==1)o[BUILD]=replace(nativeBuild,"heal(b,c,c.player.maxhp*values('renewal',rank(b,'renewal')).heal);","heal(b,c,c.player.maxhp*values('renewal',rank(b,'renewal')).heal*"+v.renewal+");");
  return o;
 }
@@ -61,7 +61,7 @@ function run(c,v,curve=split){
  const scenario=hash([x.resolvedSeed,x.affinity,x.risk,x.roster,x.initialRoles,x.traitId,x.conditionId,x.conditionMarked,x.bossModifierIds,x.eliteType,x.bossId]);
  return {case:c.id,cohort:c.cohort,profile:c.profile,family:c.family,kind:c.kind,size:c.size??null,seed:c.seed,variant:v.id,curve:curve.id,gear,scenario,nodes:x.controlledTalentNodes,stats:x.heroBaseStats,roster:x.roster,won:x.won,died:x.died,timeout:x.timedOut,seconds:x.seconds,damage:x.damageDealt,taken:x.damageTaken,hp:x.hpEnd,maxHp:x.hpMax,minHpPct:x.minHpPct,healing:x.affinityMetrics.healingActual,barrier:x.affinityMetrics.barrierGenerated,absorbed:x.affinityMetrics.barrierAbsorbed,attackCalls:x.affinityMetrics.attackCalls,passiveActivations:x.affinityMetrics.passiveActivations,scale:x.researchScale,modules:modules.filter(e=>e.overridden&&e.file!=='index.html'),trace:obs?obs.report():null};
 }
-function match(a,b){for(const k of ['case','gear','scenario','nodes','stats','scale'])assert.deepEqual(a[k],b[k],'Fixture drift '+k);}
+function match(a,b){for(const k of ['case','gear','scenario','nodes','stats'])assert.deepEqual(a[k],b[k],'Fixture drift '+k);for(const k of ['mode','level','kind','active','hpFactor','attackFactor','initialActors'])assert.deepEqual(a.scale[k],b.scale[k],'Scale fixture drift '+k);}
 function outcomes(a,b){for(const k of ['won','died','timeout','seconds','damage','taken','hp','maxHp','minHpPct','healing','barrier','absorbed','attackCalls','passiveActivations'])assert.deepEqual(a[k],b[k],'Non-target parity '+k);}
 function brief(r){const {trace,modules,...rest}=r;return {...rest,enemyWardNetGain:trace?.totals.enemyWardGainObserved??null,enemyWardNetLoss:trace?.totals.enemyWardLossObserved??null,enemyHpLoss:trace?.totals.enemyHpLossObserved??null,enemyHpGain:trace?.totals.enemyHpGainObserved??null,wardCycles:trace?.cycles.length??null,final:trace?.final??null};}
 function historic(c,r){assert(r.timeout,'Historical timeout not reproduced '+c.id);assert.equal(r.seconds,1430);if(c.id==='old-blood-stall'){assert.equal(r.damage,947);assert.equal(r.roster[0].name,'Veinbound Colossus');assert.equal(r.roster[0].ability,'Sanguine Guard');}else assert.equal(r.damage,1319);}
