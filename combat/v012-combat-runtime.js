@@ -801,6 +801,12 @@ function talentPulseDamage(r,enemy,amount,id){
  return actual;
 }
 function updateFight(){
+ const run=ports.state.run;
+ const result=updateFightTick();
+ if(run?.phase1)root.WandererExpeditionProgression?.applyEncounterDifficulty?.(run);
+ return result;
+}
+function updateFightTick(){
  if(ports.PHASE5_VALIDATION&&(!ports.phase5Ready||ports.saveBlocked)){clearInterval(ports.clock);return;}
  const r=ports.state.run;if(!r||r.status!=='fight'){clearInterval(ports.clock);return;}
  // Fastest D200 measures only combat ticks at the selected playback speed.

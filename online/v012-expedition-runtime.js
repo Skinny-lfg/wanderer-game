@@ -209,6 +209,7 @@ function phase1StartWave(resetScroll=false){
  r.playerHealingDebuffUntil=0;r.nextCasterHexAt=0;ports.setRuntime(r);r.status='fight';
  if(!statOnly&&last&&g.selected.boss)globalThis.WandererV013BossAbilities?.attach(r);
  if(ports.phase1Build)for(const enemy of r.enemies||[r.enemy])WandererV012Buildcraft.resetWave(ports.phase1Build,enemy);
+ globalThis.WandererExpeditionProgression.beginEncounterDifficulty(r);
  ports.addLog('Encounter: '+r.enemy.name+' · '+totalCount+' enemies');
  if(r.groupReserve?.length)ports.addLog(r.groupReserve.length+' reinforcements will fill the four arena positions.','good');
  ports.renderCombat();if(resetScroll)ports.resetDungeonEntryScroll();clearInterval(ports.clock);

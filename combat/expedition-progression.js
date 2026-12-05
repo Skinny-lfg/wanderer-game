@@ -49,8 +49,8 @@ function enemyReference(level){
  return reference;
 }
 // Stage 6.33 — identity budgets are FIXED for every Expedition.
-// No independent Elite/Boss HP, ATK or DEF progression, no early Boss relief.
-// The only level-dependent enemy attribute reference is enemyReference(E).
+// Base role coefficients remain independent of encounter pressure below.
+// enemyReference(E) is the shared base attribute reference.
 const UNITY=Object.freeze({hp:1,atk:1,def:1});
 const NORMAL_BASE=Object.freeze({
  minion:Object.freeze({hp:.68,atk:.70,def:.55,interval:1.90}),
@@ -117,9 +117,52 @@ function enemyScaling(level,kind,identity=null){
  if(kind==='boss'&&Object.hasOwn(BOSS_BASE,identity))return UNITY;
  throw Error('Invalid native enemy class/identity '+kind+'/'+identity);
 }
+// B8.9A.7B — approved Low encounter pressure. Separate from native role,
+// risk, traits, modifiers and the continuing shared enemyReference(E).
+// E10 factors are held above E10 pending the next progression calibration.
+const ENCOUNTER_DIFFICULTY=Object.freeze({
+ normal:Object.freeze({hp:25,atk:15}),
+ elite:Object.freeze({hp:40,atk:25}),
+ boss:Object.freeze({hp:60,atk:50})
+});
+function encounterDifficultyFactors(level,kind){
+ checked(level);const p=ENCOUNTER_DIFFICULTY[kind];
+ if(!Object.hasOwn(ENCOUNTER_DIFFICULTY,kind))throw Error('Invalid encounter category '+kind);
+ const t=Math.max(0,Math.min(1,(level-1)/9))**2;
+ return {hpFactor:1+p.hp*t/100,attackFactor:1+p.atk*t/100};
+}
+// Encounter-local identity, not current target. Weak state never enters saves.
+// Start after all native initial budgets and effects; later summons receive
+// pressure at the same end-of-tick boundary as the validated Low experiment.
+const encounterPressure=new WeakMap();
+function beginEncounterDifficulty(run){
+ if(!run?.phase1||CALIBRATION_STAT_ONLY)return;
+ const leader=run.encounterLeader||run.enemy;
+ if(!leader)throw Error('Missing native encounter leader');
+ const kind=leader.boss?'boss':leader.miniboss?'elite':'normal';
+ encounterPressure.set(run,{...encounterDifficultyFactors(run.tier,kind),seen:new WeakSet()});
+ applyEncounterDifficulty(run);
+}
+function applyEncounterDifficulty(run){
+ const state=encounterPressure.get(run);
+ if(!state||state.hpFactor===1&&state.attackFactor===1)return;
+ const {seen,hpFactor:hf,attackFactor:af}=state;
+ const roster=new Set([...(run.enemies||[]),...(run.groupReserve||[]),run.enemy,run.encounterLeader].filter(Boolean));
+ for(const e of roster){
+  if(seen.has(e)||!(e.hp>0)||!(e.maxhp>0))continue;
+  seen.add(e);
+  const ratio=Math.min(1,e.hp/e.maxhp);
+  if(hf!==1){e.maxhp=Math.max(1,Math.round(e.maxhp*hf));e.hp=Math.max(1,Math.round(e.maxhp*ratio));}
+  if(af!==1){
+   if(Number.isFinite(e.atk))e.atk=e.atk===0?0:Math.max(1,Math.round(e.atk*af));
+   if(Number.isFinite(e.baseAtk))e.baseAtk=e.baseAtk===0?0:Math.max(1,Math.round(e.baseAtk*af));
+  }
+ }
+}
 root.WandererExpeditionProgression=Object.freeze({
  tiers,gearTier,enemyReference,ENEMY_EXPONENTIAL_GROWTH,
  NORMAL_BASE,BOSS_BASE,ELITE_IDENTITIES,CALIBRATION_STAT_ONLY,enemyScaling,
- OPENING_ELITE_BASE,OPENING_BOSS_BASE,leaderIdentityBudget
+ OPENING_ELITE_BASE,OPENING_BOSS_BASE,leaderIdentityBudget,
+ ENCOUNTER_DIFFICULTY,encounterDifficultyFactors,beginEncounterDifficulty,applyEncounterDifficulty
 });
 })(globalThis);
