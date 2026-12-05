@@ -1633,19 +1633,27 @@ function simulateAccount(seed,id,opts,simulationOptions={}){
  const acc={seed,profile:id,initialGear,startXp:a.state().automaticTalents.xp,
   attempts:[],reached:[1],endLevel:null,stopReason:null,capturePolicy:{...capturePolicy}};
  let stopped=false,activeProfile=profile,pivoted=false;
- for(let level=1;level<=opts.maxLevel&&!stopped;level++){
+ const sustainable=simulationOptions.sustainableProgression===true, failures=new Map(), visits=new Map();
+ for(let frontier=1;frontier<=opts.maxLevel&&!stopped;){
+  const failed=failures.get(frontier)||0;
+  // After three unsuccessful frontier visits, alternate recovery and frontier.
+  // Recovery is the highest previously unlocked lower tier, never a grant.
+  const farming=sustainable&&frontier>1&&failed>=3&&failed%2===1;
+  const level=farming?frontier-1:frontier;
   if(a.controller().state.unlocked<level){
    acc.stopReason='E'+level+' remains locked (prior Boss not defeated)';
    break;
   }
   if(!acc.reached.includes(level))acc.reached.push(level);
   let cleared=false;
-  for(let attempt=1;attempt<=opts.maxAttempts;attempt++){
+  for(let localAttempt=1;localAttempt<=(sustainable?1:opts.maxAttempts);localAttempt++){
+   const attempt=sustainable?(visits.get(level)||0)+1:localAttempt;
+   if(sustainable)visits.set(level,attempt);
    if(opts.maxTotalAttempts&&acc.attempts.length>=opts.maxTotalAttempts){
     acc.stopReason='Total natural-attempt budget ('+opts.maxTotalAttempts+') exhausted at E'+level;
     stopped=true;break;
    }
-   let entry={level,attempt,profile:id};
+   let entry={level,attempt,profile:id,...(sustainable?{frontier,farming}: {})};
    try{
     const canPivot=!profile.fixedResearchBuild&&!profile.plan&&!!PIVOTS[id]&&!pivoted&&attempt>=3&&a.state().automaticTalents.nodes.length>=4&&
      acc.attempts.filter(x=>x.level===level&&!x.error&&x.status!=='error').length>=2;
@@ -1736,7 +1744,14 @@ function simulateAccount(seed,id,opts,simulationOptions={}){
    }
    if(cleared||stopped)break;
   }
+  if(sustainable){
+   if(stopped)break;
+   if(!farming&&cleared){frontier++;continue;}
+   failures.set(frontier,failed+1);
+   continue;
+  }
   if(!cleared&&!stopped){acc.stopReason='E'+level+' unbeaten after '+opts.maxAttempts+' native attempts';stopped=true;}
+  if(cleared)frontier++;
  }
  acc.endLevel=a.controller().state.unlocked;
  acc.xp=a.state().automaticTalents.xp;
