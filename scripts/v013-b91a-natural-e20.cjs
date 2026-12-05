@@ -4,8 +4,8 @@ const R=require('./v013-b82-natural-readiness.cjs'),N=require('./v013-natural-pr
 const OUT='reports/b91a',IDS=R.IDS,SEEDS=Array.from({length:4},(_,i)=>198100109+i*389),CONFIG={...R.CONFIG,maxLevel:20,maxTotalAttempts:120};
 const kinds=['normal','elite','boss'],sum=(xs,f)=>xs.reduce((a,x)=>a+f(x),0),mean=xs=>xs.length?sum(xs,x=>x)/xs.length:null,counts=xs=>xs.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{}),kind=r=>r.roomType==='combat'?'normal':r.roomType;
 function account(id,i,config=CONFIG){
- const p=R.profile(id),a=N.simulateAccount(SEEDS[i],id,{...N.DEFAULTS,...config},{researchProfiles:{[id]:p},decisionModel:'adaptive',equipEarnedRunes:true,captureMode:'b89a6',onCamp:({a})=>({legal:a.talents.valid(a.state().automaticTalents),stats:a.baseStats()})});
- assert.equal(a.startXp,0);assert(a.initialGear.items.every(x=>x.startingGear));
+ const p=R.profile(id),a=N.simulateAccount(SEEDS[i],id,{...N.DEFAULTS,...config},{researchProfiles:{[id]:p},decisionModel:'adaptive',equipEarnedRunes:true,captureMode:'natural',onCamp:({a})=>({legal:a.talents.valid(a.state().automaticTalents),stats:a.baseStats()})});
+ assert.deepEqual(a.capturePolicy,{mode:'natural',through:0,hp:1,attack:1});assert.equal(a.startXp,0);assert(a.initialGear.items.every(x=>x.startingGear));
  const issues=a.attempts.flatMap(t=>D.compatibilityIssues(t,p).map(message=>({level:t.level,attempt:t.attempt,message})));
  return {...a,id,index:i,issues};
 }
