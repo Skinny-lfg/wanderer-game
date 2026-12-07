@@ -102,7 +102,7 @@ function utility(a,p,equip,level,override=null){
  const signature=full(p)?Object.values(equip).filter(x=>x?.rarity==='Legendary').length:(equip.weapon?.rarity==='Legendary'?1:0)+(equip.offhand?.rarity==='Legendary'?1:0);
  // Provisional bounded loot-quality credit, not a prediction of future drops.
  const loot=full(p)?.005*clamp(num((override||a.baseStats(equip)).lootQuality),0,10):0;
- return 100*(score+.035*commit*preferred+.025*Math.min(4,specific)+.06*signature+loot);
+ return 100*(score+(.035+(p.researchDecayPreference===true?.20:0))*commit*preferred+.025*Math.min(4,specific)+.06*signature+loot);
 }
 function key(equip){return [equip.weapon?.id||null,equip.offhand?.id||null].join('|');}
 function stableGain(a,p,from,to){
